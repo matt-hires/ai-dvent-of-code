@@ -1124,6 +1124,216 @@
       };
       draw();
     },
+
+    // ----- arrange code fragments (Parsons problem) with a tiny interpreter -----
+    parsons(mount, day) {
+      const hard = opt(mount, "mode", "") === "hard";
+      const RUNS = hard ? 10 : Infinity;
+      const gs = gameState(day);
+      const build = () => {
+        const r = rngFor(day, gs.round);
+        const ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+        let frags;
+        if (!hard) {
+          const n = ri(20, 60), k = ri(3, 7);
+          frags = [
+            ["total = 0", 0], [`for i in range(1, ${n} + 1):`, 0], [`if i % ${k} == 0:`, 1],
+            ["total += i", 2], ["print(total)", 0],
+          ].map(([t, ind]) => ({ show: t, code: t, ind }));
+        } else {
+          const secret = ri(25, 70);
+          frags = [
+            { show: "gifts = 🎁", code: `gifts = ${secret}`, ind: 0 },
+            { show: "elves = 0", ind: 0 }, { show: "while gifts > 0:", ind: 0 },
+            { show: "elves += 1", ind: 1 }, { show: "if gifts % 2 == 0:", ind: 1 },
+            { show: "gifts = gifts // 2", ind: 2 }, { show: "else:", ind: 1 },
+            { show: "gifts = gifts - 3", ind: 2 }, { show: "print(elves)", ind: 0 },
+            // distractors
+            { show: "gifts = gifts - 1", ind: -1 }, { show: "elves += 2", ind: -1 },
+            { show: "while gifts >= 0:", ind: -1 },
+          ].map((f) => ({ code: f.show, ...f }));
+        }
+        frags.forEach((f, i) => (f.id = i));
+        const correct = frags.filter((f) => f.ind >= 0);
+        const target = run(correct.map((f) => [f.ind, f.code])).out.join(" ");
+        const order = frags.map((f) => f.id);
+        for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+        return { frags, target, order };
+      };
+
+      // --- interpreter for a tiny Python subset ---
+      function run(lines) {
+        const out = [];
+        const vars = Object.create(null);
+        let steps = 0;
+        const tok = (s) => {
+          const re = /\s*(\d+|[A-Za-z_]\w*|\/\/|==|!=|<=|>=|[-+*%<>(),=])/y;
+          const t = []; re.lastIndex = 0;
+          let m;
+          while (re.lastIndex < s.length && (m = re.exec(s))) t.push(m[1]);
+          if (s.slice(re.lastIndex).trim()) throw new Error("SyntaxError: cannot read '" + s.trim() + "'");
+          return t;
+        };
+        const expr = (src) => {
+          const t = tok(src); let p = 0;
+          const peek = () => t[p], take = (x) => { if (x && t[p] !== x) throw new Error("SyntaxError near '" + src.trim() + "'"); return t[p++]; };
+          const prim = () => {
+            const x = take();
+            if (x === undefined) throw new Error("SyntaxError: incomplete expression");
+            if (x === "(") { const v = or(); take(")"); return v; }
+            if (x === "-") return -prim();
+            if (x === "not") return !cmp() ? 1 : 0;
+            if (/^\d+$/.test(x)) return Number(x);
+            if (/^[A-Za-z_]/.test(x)) { if (!(x in vars)) throw new Error(`NameError: '${x}' is not defined`); return vars[x]; }
+            throw new Error("SyntaxError near '" + x + "'");
+          };
+          const mul = () => { let v = prim(); while (["*", "//", "%"].includes(peek())) { const o = take(), b = prim();
+            if ((o === "//" || o === "%") && b === 0) throw new Error("ZeroDivisionError");
+            v = o === "*" ? v * b : o === "//" ? Math.floor(v / b) : ((v % b) + b) % b; } return v; };
+          const add = () => { let v = mul(); while (["+", "-"].includes(peek())) { const o = take(), b = mul(); v = o === "+" ? v + b : v - b; } return v; };
+          const cmp = () => { let v = add(); while (["==", "!=", "<", "<=", ">", ">="].includes(peek())) { const o = take(), b = add();
+            v = ({ "==": v === b, "!=": v !== b, "<": v < b, "<=": v <= b, ">": v > b, ">=": v >= b })[o] ? 1 : 0; } return v; };
+          const and = () => { let v = cmp(); while (peek() === "and") { take(); const b = cmp(); v = v && b; } return v; };
+          const or = () => { let v = and(); while (peek() === "or") { take(); const b = and(); v = v || b; } return v; };
+          const v = or();
+          if (p !== t.length) throw new Error("SyntaxError near '" + src.trim() + "'");
+          return v;
+        };
+        // build blocks from indentation
+        const parse = (from, ind) => {
+          const block = []; let i = from;
+          while (i < lines.length) {
+            const [li, text] = lines[i];
+            if (li < ind) break;
+            if (li > ind) throw new Error(`IndentationError: unexpected indent in line ${i + 1}`);
+            const node = { text: text.trim(), line: i + 1 };
+            i++;
+            if (node.text.endsWith(":")) {
+              if (i >= lines.length || lines[i][0] <= ind) throw new Error(`IndentationError: expected an indented block after line ${node.line}`);
+              const [body, next] = parse(i, lines[i][0]);
+              node.body = body; i = next;
+            }
+            block.push(node);
+          }
+          return [block, i];
+        };
+        const exec = (block) => {
+          for (let k = 0; k < block.length; k++) {
+            const n = block[k];
+            if (++steps > 20000) throw new Error("Timeout: the program runs too long (endless loop?)");
+            let m;
+            if ((m = n.text.match(/^print\((.*)\)$/))) out.push(String(expr(m[1])));
+            else if ((m = n.text.match(/^for (\w+) in range\((.*),(.*)\):$/))) {
+              const a = expr(m[2]), b = expr(m[3]);
+              for (let v = a; v < b; v++) { vars[m[1]] = v; exec(n.body); if (++steps > 20000) throw new Error("Timeout"); }
+            } else if ((m = n.text.match(/^while (.*):$/))) {
+              while (expr(m[1])) { exec(n.body); if (++steps > 20000) throw new Error("Timeout: the program runs too long (endless loop?)"); }
+            } else if ((m = n.text.match(/^if (.*):$/))) {
+              const els = block[k + 1] && block[k + 1].text === "else:" ? block[k + 1] : null;
+              if (expr(m[1])) exec(n.body); else if (els) exec(els.body);
+              if (els) k++;
+            } else if (n.text === "else:") throw new Error(`SyntaxError: 'else' without 'if' in line ${n.line}`);
+            else if ((m = n.text.match(/^(\w+)\s*([-+]?=)\s*(.+)$/))) {
+              const v = expr(m[3]);
+              if (m[2] === "=") vars[m[1]] = v;
+              else { if (!(m[1] in vars)) throw new Error(`NameError: '${m[1]}' is not defined`); vars[m[1]] += m[2] === "+=" ? v : -v; }
+            } else throw new Error(`SyntaxError in line ${n.line}`);
+          }
+        };
+        exec(parse(0, 0)[0]);
+        return { out };
+      }
+
+      const p = build();
+      if (!gs.prog) { gs.prog = []; gs.runs = 0; }
+      mount.innerHTML = "";
+      const goal = el("p", "bb-target");
+      goal.innerHTML = `Goal: the program must print <code>${p.target}</code>.` +
+        (hard ? " The value of 🎁 is secret, but the program knows it." : "");
+      const cols = el("div", "ps-cols");
+      const poolBox = el("div", "ps-box");
+      const progBox = el("div", "ps-box");
+      poolBox.append(el("h4", "", "Fragments"));
+      progBox.append(el("h4", "", "Your program"));
+      const pool = el("ul", "ps-list");
+      const prog = el("ol", "ps-list ps-prog");
+      poolBox.append(pool); progBox.append(prog);
+      cols.append(poolBox, progBox);
+      const runBtn = el("button", "", "Run");
+      runBtn.type = "button";
+      const output = el("pre", "input ps-out");
+      const info = el("p", "mm-info");
+      mount.append(goal, cols, runBtn, output, info);
+      const byId = (id) => p.frags.find((f) => f.id === id);
+      let dragFrom = null;
+
+      const draw = () => {
+        const used = new Set(gs.prog.map((x) => x.id));
+        pool.innerHTML = "";
+        for (const id of p.order) {
+          if (used.has(id)) continue;
+          const li = el("li", "ps-frag");
+          const b = el("button", "ps-code", byId(id).show);
+          b.type = "button";
+          b.title = "Add to program";
+          b.addEventListener("click", () => {
+            if (solvedNow(day)) return;
+            gs.prog.push({ id, ind: hard ? 0 : byId(id).ind }); save(); draw();
+          });
+          li.append(b); pool.append(li);
+        }
+        prog.innerHTML = "";
+        gs.prog.forEach((x, i) => {
+          const li = el("li", "ps-line");
+          li.draggable = true;
+          li.addEventListener("dragstart", () => (dragFrom = i));
+          li.addEventListener("dragover", (e) => e.preventDefault());
+          li.addEventListener("drop", (e) => {
+            e.preventDefault();
+            if (dragFrom === null || dragFrom === i) return;
+            const [m] = gs.prog.splice(dragFrom, 1); gs.prog.splice(i, 0, m); dragFrom = null; save(); draw();
+          });
+          const code = el("span", "ps-code", "    ".repeat(x.ind) + byId(x.id).show);
+          const tools = el("span", "ps-tools");
+          const mk = (label, title, fn) => { const b = el("button", "ps-tool", label); b.type = "button"; b.title = title; b.addEventListener("click", () => { if (solvedNow(day)) return; fn(); save(); draw(); }); tools.append(b); };
+          mk("↑", "Move up", () => { if (i > 0) [gs.prog[i - 1], gs.prog[i]] = [gs.prog[i], gs.prog[i - 1]]; });
+          mk("↓", "Move down", () => { if (i < gs.prog.length - 1) [gs.prog[i + 1], gs.prog[i]] = [gs.prog[i], gs.prog[i + 1]]; });
+          if (hard) {
+            mk("⇤", "Indent less", () => { x.ind = Math.max(0, x.ind - 1); });
+            mk("⇥", "Indent more", () => { x.ind = Math.min(3, x.ind + 1); });
+          }
+          mk("✕", "Remove", () => { gs.prog.splice(i, 1); });
+          li.append(code, tools); prog.append(li);
+        });
+        const done = solvedNow(day);
+        runBtn.disabled = done || gs.runs >= RUNS;
+        if (done) info.textContent = "The program prints exactly the right thing!";
+        else info.textContent = hard ? `Runs left: ${RUNS - gs.runs}` : "Runs: unlimited";
+      };
+      runBtn.addEventListener("click", () => {
+        if (solvedNow(day) || gs.runs >= RUNS) return;
+        if (!gs.prog.length) { output.textContent = "(empty program)"; return; }
+        gs.runs++;
+        let text;
+        try {
+          const res = run(gs.prog.map((x) => [x.ind, byId(x.id).code]));
+          text = res.out.join(" ");
+          output.textContent = res.out.length ? res.out.join("\n") : "(no output)";
+        } catch (e) {
+          text = null;
+          output.textContent = e.message;
+        }
+        if (text === p.target) { save(); markSolved(day); draw(); return; }
+        if (gs.runs >= RUNS) {
+          gs.round++; gs.prog = []; gs.runs = 0; save();
+          GAMES.parsons(mount, day);
+          mount.querySelector(".mm-info").textContent = "Out of runs! The elves shuffled new fragments with a new secret.";
+          return;
+        }
+        save(); draw();
+      });
+      draw();
+    },
   };
 
   // ---------- routing ----------

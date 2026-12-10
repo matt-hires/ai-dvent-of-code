@@ -102,11 +102,13 @@ they pass. All six must be right, otherwise a new inspector with a new rule arri
 """, "Test numbers that differ in only one property, e.g. 120 and 121, or 300 and 700.",
      mode="easy")
 
-door(11, "Bigger Fairy Lights", 3, "lightsout", """
-<p>Same wiring as on day 1, but the elves upgraded to a 4&times;4 grid. Pressing a bulb toggles it and
-its direct neighbours. <b>Turn all lights off.</b></p>
-""", "Light chasing: press every bulb in row 2 below a lit bulb in row 1, then do the same for rows 3 and 4. Then figure out which top-row presses fix what is left at the bottom.",
-     n=4)
+door(11, "Scrambled Script", 3, "parsons", """
+<p>The elf who writes the toy-counting scripts sneezed on the printout and the lines flew all over the
+workshop. Put the fragments back into the right order: click a fragment to append it to your
+program, use <b>↑ ↓</b> (or drag and drop) to reorder and <b>✕</b> to put it back.</p>
+<p>The indentation is already printed on the fragments. Press <b>Run</b> to execute your program. It
+must print exactly the goal value. Every player's fragments contain different numbers.</p>
+""", "Variables must be set before they are used, and the print belongs after the loop has finished.")
 
 door(13, "The Big Gift Shelf", 4, "slide", """
 <p>The big shelf in the warehouse has 15 presents and one free spot. Slide them back into order,
@@ -135,11 +137,15 @@ notes. One wrong bell, and the choir writes a new melody.</p>
 """, "Group the notes in chunks of three or four, like a phone number.",
      len=10, speed=450)
 
-door(23, "The Great Pipeline", 5, "pipes", """
-<p>The main cocoa pipeline of the North Pole: 8&times;8 segments, all frozen and twisted. Rotate the
-segments until cocoa flows from the tap (<b>☕</b>) through every segment with no open ends.</p>
-""", "Edges and corners first, then work inwards. A segment whose neighbours are already fixed often has only one valid orientation left.",
-     n=8)
+door(23, "Elf Payroll", 5, "parsons", """
+<p>The script that computes how many elves are needed to hand out the gifts is in pieces again, and
+this time it's worse: the indentation is gone, and the intern mixed in <b>three fragments that don't
+belong</b> to the program at all.</p>
+<p>Build the program from the fragments, set the indentation with <b>⇤ ⇥</b>, and run it. It must print
+exactly the goal value. The starting number of gifts (<b>🎁</b>) is a secret that only the program
+knows. You have <b>10</b> runs, then the elves scramble everything with a new secret.</p>
+""", "The loop body has a counter and an if/else that shrinks the gifts. Among similar-looking fragments only one variant leads to the goal; you can tell from the output which one you used.",
+     mode="hard")
 
 # Doors whose widget is already part of the text.
 

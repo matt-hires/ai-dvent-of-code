@@ -83,11 +83,11 @@ window.MVOC_PUZZLES = [
  },
  {
   "day": 11,
-  "title": "Bigger Fairy Lights",
+  "title": "Scrambled Script",
   "difficulty": 3,
-  "interactive": "lightsout",
-  "body": "<p>Same wiring as on day 1, but the elves upgraded to a 4&times;4 grid. Pressing a bulb toggles it and\nits direct neighbours. <b>Turn all lights off.</b></p>\n<div class=\"interactive\" data-kind=\"lightsout\" data-n=\"4\"></div>",
-  "hint": "Light chasing: press every bulb in row 2 below a lit bulb in row 1, then do the same for rows 3 and 4. Then figure out which top-row presses fix what is left at the bottom."
+  "interactive": "parsons",
+  "body": "<p>The elf who writes the toy-counting scripts sneezed on the printout and the lines flew all over the\nworkshop. Put the fragments back into the right order: click a fragment to append it to your\nprogram, use <b>↑ ↓</b> (or drag and drop) to reorder and <b>✕</b> to put it back.</p>\n<p>The indentation is already printed on the fragments. Press <b>Run</b> to execute your program. It\nmust print exactly the goal value. Every player's fragments contain different numbers.</p>\n<div class=\"interactive\" data-kind=\"parsons\"></div>",
+  "hint": "Variables must be set before they are used, and the print belongs after the loop has finished."
  },
  {
   "day": 12,
@@ -179,11 +179,11 @@ window.MVOC_PUZZLES = [
  },
  {
   "day": 23,
-  "title": "The Great Pipeline",
+  "title": "Elf Payroll",
   "difficulty": 5,
-  "interactive": "pipes",
-  "body": "<p>The main cocoa pipeline of the North Pole: 8&times;8 segments, all frozen and twisted. Rotate the\nsegments until cocoa flows from the tap (<b>☕</b>) through every segment with no open ends.</p>\n<div class=\"interactive\" data-kind=\"pipes\" data-n=\"8\"></div>",
-  "hint": "Edges and corners first, then work inwards. A segment whose neighbours are already fixed often has only one valid orientation left."
+  "interactive": "parsons",
+  "body": "<p>The script that computes how many elves are needed to hand out the gifts is in pieces again, and\nthis time it's worse: the indentation is gone, and the intern mixed in <b>three fragments that don't\nbelong</b> to the program at all.</p>\n<p>Build the program from the fragments, set the indentation with <b>⇤ ⇥</b>, and run it. It must print\nexactly the goal value. The starting number of gifts (<b>🎁</b>) is a secret that only the program\nknows. You have <b>10</b> runs, then the elves scramble everything with a new secret.</p>\n<div class=\"interactive\" data-kind=\"parsons\" data-mode=\"hard\"></div>",
+  "hint": "The loop body has a counter and an if/else that shrinks the gifts. Among similar-looking fragments only one variant leads to the goal; you can tell from the output which one you used."
  },
  {
   "day": 24,
