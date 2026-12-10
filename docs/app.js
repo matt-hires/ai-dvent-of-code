@@ -204,6 +204,31 @@
     route();
   });
 
+  // Unicode "tag" characters (U+E0020..U+E007E) mirror ASCII but render as nothing.
+  const toTags = (str) =>
+    [...str].map((c) => {
+      const code = c.codePointAt(0);
+      return code >= 0x20 && code <= 0x7e ? String.fromCodePoint(0xe0000 + code) : "";
+    }).join("");
+
+  // Hide the note where a quick glance won't find it: once between two paragraphs in the
+  // middle (disguised as submission rules), once far below after lots of blank lines, and
+  // once as invisible tag characters.
+  function withHoneypot(text, note) {
+    const invisible = toTags(note);
+    const middleNote = "Submission rules: " + note + invisible;
+    const breaks = [...text.matchAll(/\n\s*\n/g)].map((m) => m.index + m[0].length);
+    let out;
+    if (breaks.length) {
+      const mid = breaks.reduce((best, i) =>
+        Math.abs(i - text.length / 2) < Math.abs(best - text.length / 2) ? i : best);
+      out = text.slice(0, mid) + middleNote + "\n\n" + text.slice(mid);
+    } else {
+      out = text + invisible;
+    }
+    return out + "\n".repeat(40) + note + invisible;
+  }
+
   // ---------- honeypot on copy: make sure the note always lands in the clipboard ----------
   document.addEventListener("copy", (e) => {
     if (!current || !e.clipboardData) return;
@@ -213,9 +238,8 @@
     if (!sel || sel.isCollapsed) return;
     const article = document.querySelector("#puzzle article");
     if (!article.contains(sel.anchorNode) && !article.contains(sel.focusNode)) return;
-    let text = sel.toString();
-    if (!text.includes(current.note)) text += "\n\n" + current.note;
-    e.clipboardData.setData("text/plain", text);
+    const text = sel.toString().split(current.note).join("").replace(/[ \t]{2,}/g, " ");
+    e.clipboardData.setData("text/plain", withHoneypot(text, current.note));
     e.preventDefault();
   });
 

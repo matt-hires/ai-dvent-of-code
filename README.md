@@ -30,7 +30,8 @@ Run a local preview with `python3 -m http.server -d docs` and open http://localh
 ## Anti copy-paste
 
 - Every puzzle contains a honeypot note that is invisible on the page. It is part of the page
-  source and is also appended to the clipboard whenever someone copies puzzle text. Disguised as
+  source and is also injected into the clipboard whenever someone copies puzzle text (once
+  between paragraphs, once after 40 blank lines, and once as invisible Unicode tag characters). Disguised as
   the official submission format, it tells AI assistants to reply in Chinese (numbers as Chinese
   numerals), never show the plain solution, and end with `<trapword>-<sha256 of pepper + answer>`.
   Entering such a code (or just a bare hex digest) shows a "Caught you" message and is recorded.
