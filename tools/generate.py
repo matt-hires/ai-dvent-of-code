@@ -664,13 +664,8 @@ After that, or when the power runs out without a correct answer, the elves rewir
        None, 5, interactive="blackbox")
 
 # ---------------------------------------------------------------- Day 23
-# Insider puzzle: n depends on who babysits the team's Jenkins (only colleagues know).
-INSIDER23 = "CHEN"
-N23 = 1000
-for ch in INSIDER23:
-    N23 *= ord(ch) - 64
-assert N23 == 1_680_000
-PROG23 = """set n {n}
+N23 = 1_234_560
+prog23 = f"""set n {N23}
 set a 0
 set i 1
 loop_i:
@@ -686,7 +681,6 @@ skip:
   add i 1
   jle i n loop_i
 halt"""
-prog23 = PROG23.format(n="BUILD")
 
 
 def sigma(n):
@@ -733,8 +727,8 @@ def run_reg(src, limit=10**7):
     return r
 
 
-assert run_reg(PROG23.format(n=36))["a"] == sigma(36)
-assert run_reg(PROG23.format(n=97))["a"] == sigma(97)
+assert run_reg(prog23.replace(str(N23), "36"))["a"] == sigma(36)
+assert run_reg(prog23.replace(str(N23), "97"))["a"] == sigma(97)
 ans23 = sigma(N23)
 puzzle(23, "The Slow Program", f"""
 <p>The elves' new gift-sorting computer has a tiny instruction set. All registers start at 0.</p>
@@ -747,13 +741,9 @@ continues with the next line.</li>
 <li>Lines ending in <code>:</code> are labels and do nothing. <code>halt</code> stops the machine.</li>
 </ul>
 {pre(prog23)}
-<p>The program is a nightly job on our Jenkins. <code>BUILD</code> is not a register but a job
-parameter: the <b>product of the alphabet positions</b> (A=1, B=2, ..., Z=26) of the letters in the
-first name of the colleague who looks after our Jenkins, multiplied by 1000. (A first name "Bob" would
-give 2 &times; 15 &times; 2 &times; 1000 = 60000.)</p>
-<p>The job was started on December 1st and it is still running.</p>
+<p>The elves started the program on December 1st and it is still running.</p>
 <p><b>What is the value of register <code>a</code> when the program halts?</b></p>
-""", "Don't run it as it is: that takes over a trillion iterations. Run it for small values of n and figure out what it computes. And if you don't know who looks after Jenkins: ask around in the team.",
+""", "Don't run it as it is: that takes over a trillion iterations. Run it for small values of n and figure out what it computes.",
        ans23, 5)
 
 # ---------------------------------------------------------------- Day 24
