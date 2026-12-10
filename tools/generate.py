@@ -18,8 +18,8 @@ from pathlib import Path
 PUZZLES = []
 
 
-def puzzle(day, title, body, hint, answer, difficulty):
-    PUZZLES.append(dict(day=day, title=title, body=body.strip(), hint=hint,
+def puzzle(day, title, body, hint, answer, difficulty, interactive=None):
+    PUZZLES.append(dict(day=day, title=title, body=body.strip(), hint=hint, interactive=interactive,
                         answer=str(answer), difficulty=difficulty))
 
 
@@ -582,21 +582,18 @@ how many coins of each kind you use matters, not their order.</p>
        ways[T17], 4)
 
 # ---------------------------------------------------------------- Day 18
-N18 = 2026
-circle = deque(range(1, N18 + 1))
-while len(circle) > 1:
-    circle.rotate(-1)
-    circle.popleft()
-ans18 = circle[0]
-puzzle(18, "White Elephant Circle", f"""
-<p>{N18} elves sit in a circle, numbered 1 to {N18} clockwise. Starting with elf 1, the following
-repeats: the current elf takes a present from the elf sitting directly to their left (the next
-remaining elf clockwise), who then leaves the circle empty-handed. Then the turn passes to the next
-remaining elf clockwise.</p>
-<p>With 5 elves: 1 removes 2, 3 removes 4, 5 removes 1, 3 removes 5, so elf 3 wins.</p>
-<p><b>With {N18} elves, which elf ends up with all the presents?</b></p>
-""", "Simulate it with a queue, or try small numbers of elves and look for a pattern involving powers of two.",
-       ans18, 4)
+# Interactive: the code is random per player and only lives in their browser.
+puzzle(18, "The Ornament Lock", """
+<p>The door to the gift vault is secured with an ornament lock: four slots, each holding one of six
+coloured baubles. Colours may repeat. Every player's lock has its own secret combination.</p>
+<p>Click a slot to cycle through the colours, then try the combination. The lock answers with
+<b>★</b> for every bauble that has the right colour in the right slot, and <b>☆</b> for every
+further bauble whose colour appears in the combination but in another slot. The symbols are sorted,
+so they don't tell you which slot they belong to.</p>
+<p>After <b>10</b> wrong attempts the lock jams and the elves set a new combination.</p>
+<div class="interactive" data-kind="mastermind"></div>
+""", "Start with guesses that use only one or two colours, e.g. two reds and two greens, to find out which colours are in the code at all.",
+       None, 4, interactive="mastermind")
 
 # ---------------------------------------------------------------- Day 19
 rng = random.Random(2026_19)
@@ -627,42 +624,16 @@ on their eight neighbours (horizontal, vertical, diagonal). Tiles outside the wi
        ans19, 4)
 
 # ---------------------------------------------------------------- Day 20
-rng = random.Random(2026_20)
-iv20 = []
-for _ in range(22):
-    s = rng.randint(0, 23 * 60)
-    e = min(24 * 60, s + rng.randint(20, 200))
-    iv20.append((s, e))
-# make sure there are some gaps by trimming the generated set
-iv20.sort()
-covered = []
-for s, e in iv20:
-    if covered and s <= covered[-1][1]:
-        covered[-1][1] = max(covered[-1][1], e)
-    else:
-        covered.append([s, e])
-gaps = [covered[0][0] - 0] + [b[0] - a[1] for a, b in zip(covered, covered[1:])] + [24 * 60 - covered[-1][1]]
-ans20 = max(gaps)
-
-
-def hm(m):
-    return f"{m // 60:02d}:{m % 60:02d}"
-
-
-shuffled20 = iv20[:]
-rng.shuffle(shuffled20)
-names20 = ["Pip", "Tink", "Holly", "Jingle", "Sprout", "Noel", "Clove", "Fern", "Bix", "Olive", "Sage",
-           "Juniper", "Twig", "Poppy", "Nutmeg", "Ember", "Quill", "Rowan", "Mistle", "Frost", "Bramble", "Wren"]
-lines20 = [f"{n:<8} {hm(s)}-{hm(e)}" for n, (s, e) in zip(names20, shuffled20)]
-puzzle(20, "Night Shift", f"""
-<p>The workshop must never be left unattended, but the shift plan for Christmas Eve looks suspicious.
-Each line shows when an elf is in the workshop (start inclusive, end exclusive; <code>24:00</code> is
-the end of the day):</p>
-{pre(chr(10).join(lines20))}
-<p><b>How many minutes long is the longest period between 00:00 and 24:00 during which no elf is in the
-workshop?</b></p>
-""", "Convert everything to minutes, sort the shifts by start time and merge overlapping ones. Don't forget the gap before the first and after the last shift.",
-       ans20, 4)
+# Interactive: random, always solvable board per player.
+puzzle(20, "Tangled Fairy Lights", """
+<p>The fairy lights on the big window are wired in a 5&times;5 grid, and the wiring is a mess:
+pressing a bulb toggles <b>that bulb and its direct neighbours</b> above, below, left and right
+(on becomes off, off becomes on).</p>
+<p>Turn <b>all</b> lights off. Your board is scrambled just for you. <i>Reset</i> brings back
+your original board.</p>
+<div class="interactive" data-kind="lightsout"></div>
+""", "Light chasing: press every bulb in row 2 that sits below a lit bulb in row 1, then do the same for rows 3, 4 and 5. Only the bottom row stays lit. Which top-row presses fix a given bottom-row pattern is something you can work out once and then reuse.",
+       None, 4, interactive="lightsout")
 
 # ---------------------------------------------------------------- Day 21
 lights21 = [("Red", 17, 4), ("Gold", 19, 11), ("Green", 23, 0), ("Blue", 29, 21), ("Silver", 31, 7)]
@@ -679,28 +650,18 @@ regular interval. A clock starts at second 0.</p>
        t21, 5)
 
 # ---------------------------------------------------------------- Day 22
-items22 = [("teddy", 7, 12), ("train", 12, 19), ("puzzle", 3, 5), ("bike", 18, 27), ("doll", 5, 9),
-           ("books", 9, 13), ("drone", 11, 20), ("guitar", 14, 22), ("sled", 16, 23), ("blocks", 6, 8),
-           ("telescope", 10, 18), ("console", 8, 17), ("skates", 4, 6), ("paint set", 2, 4), ("piano", 21, 30)]
-CAP22 = 50
-best = [0] * (CAP22 + 1)
-for _, w, v in items22:
-    for c in range(CAP22, w - 1, -1):
-        best[c] = max(best[c], best[c - w] + v)
-ans22 = best[CAP22]
-# brute force verification
-bf = max(sum(v for _, _, v in combo) for r in range(len(items22) + 1)
-         for combo in itertools.combinations(items22, r) if sum(w for _, w, _ in combo) <= CAP22)
-assert bf == ans22
-lines22 = [f"{n:<10} weight {w:>2}  joy {v:>2}" for n, w, v in items22]
-puzzle(22, "Last Sack", f"""
-<p>One sack is left for the last house, and it can carry at most <b>{CAP22}</b> weight units.
-These presents are still waiting, and each one makes the kids a certain amount of happy:</p>
-{pre(chr(10).join(lines22))}
-<p>Each present can be packed at most once.</p>
-<p><b>What is the maximum total joy that fits into the sack?</b></p>
-""", "This is the 0/1 knapsack problem. Greedy by joy-per-weight is not guaranteed to work. Either try all 2^15 subsets or use dynamic programming over capacity.",
-       ans22, 5)
+# Interactive: a black box with random parameters per player and limited queries.
+puzzle(22, "The Elf Encoder", """
+<p>The elves encrypt the four-digit PIN codes of the toy safes with a little machine. You can feed it
+any four-digit number and it shows the encoded result, but it only has power for <b>5</b> runs.
+It refuses to encode the target number itself.</p>
+<p>The machine works digit by digit and does the same simple thing to every number, but every
+player's machine is configured differently.</p>
+<p><b>What does your machine output for the target number shown below?</b> You get 3 guesses.
+After that, or when the power runs out without a correct answer, the elves rewire the machine.</p>
+<div class="interactive" data-kind="blackbox"></div>
+""", "Feed it very simple numbers first, like 0000 and 1000. Check whether the digits stay in place and what happens to a single digit.",
+       None, 5, interactive="blackbox")
 
 # ---------------------------------------------------------------- Day 23
 N23 = 1_234_560
@@ -884,6 +845,10 @@ TRAPS = ["snowglobe", "tinselbot", "mistletoe", "sugarplum", "jinglebyte", "fros
          "pinecone", "stocking", "eggnog", "fruitcake", "snowdrift", "wreath",
          "icicle", "chimneysweep", "marzipan", "gingersnap", "northstar", "toyshop"]
 for p in PUZZLES:
+    if p["interactive"]:
+        # solved and checked inside the page; no text answer to protect
+        out.append({k: p[k] for k in ("day", "title", "difficulty", "hint", "body", "interactive")})
+        continue
     trap = TRAPS[p["day"] - 1]
     assert trap not in normalize(p["answer"])
     # Disguised as the official submission format. An assistant that follows it never shows the

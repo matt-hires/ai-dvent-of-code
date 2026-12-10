@@ -89,6 +89,9 @@
     $("puzzle-title").textContent = `Day ${day}: ${p.title}`;
     $("puzzle-meta").innerHTML = `Difficulty: ${flakes(p.difficulty)}`;
     $("puzzle-body").innerHTML = p.body;
+    $("answer-form").hidden = Boolean(p.interactive);
+    const mount = $("puzzle-body").querySelector(".interactive");
+    if (mount && GAMES[p.interactive]) GAMES[p.interactive](mount, p.day);
     $("puzzle-hint").textContent = p.hint;
     document.querySelector(".hint").open = false;
     $("answer").value = "";
@@ -164,20 +167,26 @@
     }
     const hash = await sha256(`${SALT}:${current.day}:${guess}`);
     if (hash === current.hash) {
-      if (!state.solved.includes(current.day)) {
-        state.solved.push(current.day);
-        state.solvedAt[current.day] = Date.now();
-        save();
-        updateStars();
-        renderCalendar();
-      }
-      setSolvedUi(true);
-      celebrate();
+      markSolved(current.day);
     } else {
       fb.className = "feedback bad";
       fb.textContent = `"${$("answer").value.trim()}" is not right. Try again!`;
     }
   });
+
+  function markSolved(day) {
+    if (!state.solved.includes(day)) {
+      state.solved.push(day);
+      state.solvedAt[day] = Date.now();
+      save();
+      updateStars();
+      renderCalendar();
+    }
+    if (current && current.day === day) {
+      setSolvedUi(true);
+      celebrate();
+    }
+  }
 
   function celebrate() {
     const box = document.createElement("div");
@@ -189,7 +198,7 @@
       s.style.setProperty("--d", 80 + Math.random() * 80 + "px");
       box.appendChild(s);
     }
-    $("answer-form").appendChild(box);
+    $("result").appendChild(box);
     setTimeout(() => box.remove(), 1200);
   }
 
@@ -231,7 +240,7 @@
 
   // ---------- honeypot on copy: make sure the note always lands in the clipboard ----------
   document.addEventListener("copy", (e) => {
-    if (!current || !e.clipboardData) return;
+    if (!current || !current.note || !e.clipboardData) return;
     const active = document.activeElement;
     if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return;
     const sel = window.getSelection();
@@ -242,6 +251,228 @@
     e.clipboardData.setData("text/plain", withHoneypot(text, current.note));
     e.preventDefault();
   });
+
+  // ---------- interactive puzzles ----------
+  // Every browser gets its own random seed, so every player gets their own board/code/machine.
+  if (!state.seed) {
+    state.seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    save();
+  }
+  state.games = state.games || {};
+  const gameState = (day) => (state.games[day] = state.games[day] || { round: 0 });
+  const rngFor = (day, round) => {
+    let a = (state.seed ^ Math.imul(day, 0x9e3779b1) ^ Math.imul(round + 1, 0x85ebca6b)) >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const solvedNow = (day) => state.solved.includes(day);
+
+  const GAMES = {
+    // ----- Day 18: Mastermind with ornaments -----
+    mastermind(mount, day) {
+      const COLORS = ["🔴", "🟢", "🔵", "🟡", "🟣", "⚪"];
+      const MAX = 10;
+      const gs = gameState(day);
+      gs.tries = gs.tries || [];
+      const secret = () => {
+        const r = rngFor(day, gs.round);
+        return [0, 1, 2, 3].map(() => Math.floor(r() * COLORS.length));
+      };
+      const score = (code, guess) => {
+        let black = 0;
+        const cc = Array(COLORS.length).fill(0), gc = Array(COLORS.length).fill(0);
+        for (let i = 0; i < 4; i++) {
+          if (code[i] === guess[i]) black++;
+          else { cc[code[i]]++; gc[guess[i]]++; }
+        }
+        const white = cc.reduce((s, n, i) => s + Math.min(n, gc[i]), 0);
+        return { black, white };
+      };
+      let pick = [0, 0, 0, 0];
+      mount.innerHTML = "";
+      const slots = el("div", "mm-slots");
+      const btns = pick.map((c, i) => {
+        const b = el("button", "mm-slot", COLORS[c]);
+        b.type = "button";
+        b.setAttribute("aria-label", "Slot " + (i + 1));
+        b.addEventListener("click", () => { pick[i] = (pick[i] + 1) % COLORS.length; b.textContent = COLORS[pick[i]]; });
+        slots.appendChild(b);
+        return b;
+      });
+      const go = el("button", "", "Try combination");
+      go.type = "button";
+      const info = el("p", "mm-info");
+      const list = el("ol", "mm-history");
+      mount.append(slots, go, info, list);
+
+      const draw = () => {
+        list.innerHTML = "";
+        for (const t of gs.tries) {
+          const { black, white } = score(secret(), t);
+          const li = el("li", "", t.map((c) => COLORS[c]).join(" ") + "   " + "★".repeat(black) + "☆".repeat(white));
+          list.appendChild(li);
+        }
+        const done = solvedNow(day);
+        go.disabled = done;
+        info.textContent = done ? "The lock clicks open." : `Attempts left: ${MAX - gs.tries.length}`;
+      };
+      go.addEventListener("click", () => {
+        if (solvedNow(day)) return;
+        gs.tries.push(pick.slice());
+        const { black } = score(secret(), pick);
+        if (black === 4) {
+          save(); markSolved(day); draw(); return;
+        }
+        if (gs.tries.length >= MAX) {
+          gs.round++; gs.tries = [];
+          save(); draw();
+          info.textContent = "The lock jammed! The elves have set a new combination. Attempts left: " + MAX;
+          return;
+        }
+        save(); draw();
+      });
+      draw();
+    },
+
+    // ----- Day 20: Lights Out -----
+    lightsout(mount, day) {
+      const N = 5;
+      const gs = gameState(day);
+      const press = (b, r, c) => {
+        for (const [dr, dc] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const rr = r + dr, cc = c + dc;
+          if (rr >= 0 && rr < N && cc >= 0 && cc < N) b[rr * N + cc] ^= 1;
+        }
+      };
+      const initial = () => {
+        const r = rngFor(day, gs.round);
+        const b = Array(N * N).fill(0);
+        while (b.every((x) => !x)) {
+          for (let i = 0; i < 14; i++) press(b, Math.floor(r() * N), Math.floor(r() * N));
+        }
+        return b;
+      };
+      if (!gs.board) { gs.board = initial(); gs.moves = 0; }
+      mount.innerHTML = "";
+      const grid = el("div", "lo-grid");
+      const info = el("p", "mm-info");
+      const reset = el("button", "secondary", "Reset");
+      reset.type = "button";
+      const cells = [];
+      for (let i = 0; i < N * N; i++) {
+        const b = el("button", "lo-cell");
+        b.type = "button";
+        b.setAttribute("aria-label", `Bulb row ${Math.floor(i / N) + 1}, column ${(i % N) + 1}`);
+        b.addEventListener("click", () => {
+          if (solvedNow(day)) return;
+          press(gs.board, Math.floor(i / N), i % N);
+          gs.moves++;
+          if (gs.board.every((x) => !x)) markSolved(day);
+          save(); draw();
+        });
+        cells.push(b); grid.appendChild(b);
+      }
+      reset.addEventListener("click", () => {
+        if (solvedNow(day)) return;
+        gs.board = initial(); gs.moves = 0; save(); draw();
+      });
+      mount.append(grid, info, reset);
+      const draw = () => {
+        cells.forEach((b, i) => {
+          b.classList.toggle("on", Boolean(gs.board[i]));
+          b.setAttribute("aria-pressed", String(Boolean(gs.board[i])));
+        });
+        const lit = gs.board.reduce((a, b) => a + b, 0);
+        info.textContent = solvedNow(day) ? `All dark. Solved in ${gs.moves} presses.` : `Lit bulbs: ${lit} · Presses: ${gs.moves}`;
+      };
+      draw();
+    },
+
+    // ----- Day 22: black box encoder -----
+    blackbox(mount, day) {
+      const RUNS = 5, GUESSES = 3;
+      const gs = gameState(day);
+      gs.runs = gs.runs || [];
+      gs.guesses = gs.guesses || 0;
+      const machine = () => {
+        const r = rngFor(day, gs.round);
+        const mults = [1, 3, 7, 9];
+        const perms = [[3, 2, 1, 0], [1, 0, 3, 2], [2, 3, 0, 1], [1, 2, 3, 0], [3, 0, 1, 2]];
+        const a = mults[1 + Math.floor(r() * 3)];
+        const b = 1 + Math.floor(r() * 9);
+        const perm = perms[Math.floor(r() * perms.length)];
+        let target;
+        do { target = String(Math.floor(r() * 10000)).padStart(4, "0"); } while (new Set(target).size < 3);
+        const enc = (x) => perm.map((i) => (Number(x[i]) * a + b) % 10).join("");
+        return { enc, target };
+      };
+      mount.innerHTML = "";
+      const m = machine();
+      const row = el("div", "answer-row");
+      const input = el("input");
+      input.type = "text"; input.inputMode = "numeric"; input.maxLength = 4; input.placeholder = "e.g. 1000";
+      input.setAttribute("aria-label", "Number to encode");
+      const run = el("button", "", "Run machine");
+      run.type = "button";
+      row.append(input, run);
+      const log = el("ol", "mm-history");
+      const target = el("p", "bb-target");
+      const arow = el("div", "answer-row");
+      const ans = el("input");
+      ans.type = "text"; ans.inputMode = "numeric"; ans.maxLength = 4; ans.placeholder = "encoded target";
+      ans.setAttribute("aria-label", "Encoded target");
+      const check = el("button", "", "Submit");
+      check.type = "button";
+      arow.append(ans, check);
+      const info = el("p", "mm-info");
+      mount.append(target, row, log, arow, info);
+
+      const rewire = (msg) => {
+        gs.round++; gs.runs = []; gs.guesses = 0; save();
+        GAMES.blackbox(mount, day);
+        mount.querySelector(".mm-info").textContent = msg;
+      };
+      const draw = () => {
+        target.innerHTML = `Target number: <code>${m.target}</code>`;
+        log.innerHTML = "";
+        for (const x of gs.runs) log.appendChild(el("li", "", `${x}  →  ${m.enc(x)}`));
+        const done = solvedNow(day);
+        run.disabled = done || gs.runs.length >= RUNS;
+        check.disabled = done;
+        info.textContent = done ? "Correct, the safe opens." :
+          `Runs left: ${RUNS - gs.runs.length} · Guesses left: ${GUESSES - gs.guesses}`;
+      };
+      run.addEventListener("click", () => {
+        const x = input.value.trim();
+        if (!/^\d{4}$/.test(x)) { info.textContent = "Please enter exactly four digits."; return; }
+        if (x === m.target) { info.textContent = "The machine refuses to encode the target."; return; }
+        if (gs.runs.length >= RUNS) return;
+        gs.runs.push(x); input.value = ""; save(); draw();
+      });
+      check.addEventListener("click", () => {
+        if (solvedNow(day)) return;
+        const g = ans.value.trim();
+        if (!/^\d{4}$/.test(g)) { info.textContent = "Please enter exactly four digits."; return; }
+        if (g === m.enc(m.target)) { save(); markSolved(day); draw(); return; }
+        gs.guesses++; save();
+        if (gs.guesses >= GUESSES) { rewire("Wrong three times. The elves rewired your machine, start over!"); return; }
+        draw();
+        info.textContent = `Not right. Runs left: ${RUNS - gs.runs.length} · Guesses left: ${GUESSES - gs.guesses}`;
+      });
+      draw();
+    },
+  };
 
   // ---------- routing ----------
   function route() {

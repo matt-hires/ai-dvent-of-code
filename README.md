@@ -14,6 +14,12 @@ The puzzles start easy on December 1st and get harder towards the 24th.
   are not in the page in plain text. (Determined people can of course brute-force short
   answers. Please don't, it's a game.)
 
+## Interactive doors
+
+Doors 18, 20 and 22 are interactive (ornament lock, fairy-light grid, black-box encoder). Each
+browser gets its own random seed, so every player has a different code, board and machine, and
+the solution is checked inside the page. There is no text answer that could be pasted into an AI.
+
 ## Editing puzzles
 
 All puzzle texts, inputs and answers live in `tools/generate.py`. The script computes every
