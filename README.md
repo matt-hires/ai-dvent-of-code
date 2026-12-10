@@ -1,4 +1,4 @@
-# AI-dvent of Code
+# AI-dvent Puzzles
 
 A small advent calendar with 24 logic and programming puzzles, one behind every door.
 The puzzles start easy on December 1st and get harder towards the 24th.
