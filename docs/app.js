@@ -67,8 +67,9 @@
         (!unlocked ? '<span class="lock">🔒</span>' : "");
       cal.appendChild(door);
     }
-    $("star-count").textContent = state.solved.length;
   }
+
+  const updateStars = () => ($("star-count").textContent = state.solved.length);
 
   // ---------- puzzle view ----------
   let current = null;
@@ -166,6 +167,7 @@
         state.solved.push(current.day);
         state.solvedAt[current.day] = Date.now();
         save();
+        updateStars();
       }
       setSolvedUi(true);
       celebrate();
@@ -202,6 +204,7 @@
 
   // ---------- routing ----------
   function route() {
+    updateStars();
     const m = location.hash.match(/^#day-(\d+)$/);
     if (m) {
       showPuzzle(Number(m[1]));
