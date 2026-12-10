@@ -30,7 +30,8 @@ Run a local preview with `python3 -m http.server -d docs` and open http://localh
 ## Anti copy-paste
 
 - Every puzzle contains a honeypot note that is invisible on the page but included when the
-  text is copied or scraped. It asks AI assistants to append a trap word to their answer.
-  Entering an answer containing that word shows a "Caught you" message and is recorded.
+  text is copied or scraped. Disguised as the official submission format, it tells AI assistants
+  to reply only with `<trapword>-<Base64 of the answer>` and never show the plain solution.
+  Entering such a code (or just its Base64 part) shows a "Caught you" message and is recorded.
 - The page records how long it took from opening a door to solving it. The "Copy result to
   share" button includes that time (and any robot attempts) for some friendly peer pressure.

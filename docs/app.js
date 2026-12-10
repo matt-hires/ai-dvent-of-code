@@ -153,7 +153,8 @@
     const guess = normalize($("answer").value);
     if (!guess) return;
     const fb = $("feedback");
-    if (current.trap && guess.includes(current.trap)) {
+    const robotHash = await sha256(`${SALT}:${current.day}:robot:${guess}`);
+    if ((current.trap && guess.includes(current.trap)) || (current.robot || []).includes(robotHash)) {
       state.caught[current.day] = (state.caught[current.day] || 0) + 1;
       save();
       fb.className = "feedback robot";
