@@ -90,6 +90,7 @@
     $("puzzle-meta").innerHTML = `Difficulty: ${flakes(p.difficulty)}`;
     $("puzzle-body").innerHTML = p.body;
     $("answer-form").hidden = Boolean(p.interactive);
+    keyHandler = null;
     const mount = $("puzzle-body").querySelector(".interactive");
     if (mount && GAMES[p.interactive]) GAMES[p.interactive](mount, p.day);
     $("puzzle-hint").textContent = p.hint;
@@ -277,6 +278,14 @@
     return e;
   };
   const solvedNow = (day) => state.solved.includes(day);
+
+  let keyHandler = null;
+  document.addEventListener("keydown", (e) => {
+    if (!keyHandler || $("puzzle").hidden) return;
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+    keyHandler(e);
+  });
 
   const GAMES = {
     // ----- Day 18: Mastermind with ornaments -----
@@ -469,6 +478,395 @@
         if (gs.guesses >= GUESSES) { rewire("Wrong three times. The elves rewired your machine, start over!"); return; }
         draw();
         info.textContent = `Not right. Runs left: ${RUNS - gs.runs.length} · Guesses left: ${GUESSES - gs.guesses}`;
+      });
+      draw();
+    },
+
+    // ----- Day 12: balance scale, 12 presents, one fake -----
+    scale(mount, day) {
+      const N = 12, WEIGHINGS = 3;
+      const gs = gameState(day);
+      gs.log = gs.log || [];
+      const fake = () => {
+        const r = rngFor(day, gs.round);
+        return { idx: Math.floor(r() * N), heavy: r() < 0.5 };
+      };
+      let pans = Array(N).fill(0); // 0 off, 1 left, 2 right
+      mount.innerHTML = "";
+      const row = el("div", "sc-row");
+      const btns = pans.map((_, i) => {
+        const b = el("button", "sc-item", "🎁" + (i + 1));
+        b.type = "button";
+        b.addEventListener("click", () => { pans[i] = (pans[i] + 1) % 3; draw(); });
+        row.appendChild(b);
+        return b;
+      });
+      const pansView = el("p", "sc-pans");
+      const weigh = el("button", "", "Weigh");
+      weigh.type = "button";
+      const log = el("ol", "mm-history");
+      const arow = el("div", "answer-row");
+      const sel = el("select");
+      sel.setAttribute("aria-label", "Fake present");
+      for (let i = 0; i < N; i++) { const o = el("option", "", "Present " + (i + 1)); o.value = i; sel.appendChild(o); }
+      const hl = el("select");
+      hl.setAttribute("aria-label", "Heavier or lighter");
+      for (const [v, t] of [["h", "is heavier"], ["l", "is lighter"]]) { const o = el("option", "", t); o.value = v; hl.appendChild(o); }
+      const accuse = el("button", "", "Accuse");
+      accuse.type = "button";
+      arow.append(sel, hl, accuse);
+      const info = el("p", "mm-info");
+      mount.append(row, pansView, weigh, log, arow, info);
+
+      const draw = () => {
+        btns.forEach((b, i) => { b.className = "sc-item" + (pans[i] === 1 ? " left" : pans[i] === 2 ? " right" : ""); });
+        const L = pans.map((p, i) => (p === 1 ? i + 1 : 0)).filter(Boolean);
+        const R = pans.map((p, i) => (p === 2 ? i + 1 : 0)).filter(Boolean);
+        pansView.textContent = `Left pan: ${L.join(", ") || "-"}   |   Right pan: ${R.join(", ") || "-"}`;
+        log.innerHTML = "";
+        gs.log.forEach((t) => log.appendChild(el("li", "", t)));
+        const done = solvedNow(day);
+        weigh.disabled = done || gs.log.length >= WEIGHINGS;
+        accuse.disabled = done;
+        info.textContent = done ? "Caught the fake one!" : `Weighings left: ${WEIGHINGS - gs.log.length}`;
+      };
+      weigh.addEventListener("click", () => {
+        if (gs.log.length >= WEIGHINGS) return;
+        const f = fake();
+        const w = (side) => pans.reduce((s, p, i) => s + (p === side ? (i === f.idx ? (f.heavy ? 11 : 9) : 10) : 0), 0);
+        const l = w(1), r = w(2);
+        const L = pans.map((p, i) => (p === 1 ? i + 1 : 0)).filter(Boolean);
+        const R = pans.map((p, i) => (p === 2 ? i + 1 : 0)).filter(Boolean);
+        const res = l === r ? "balance" : l > r ? "left side goes down" : "right side goes down";
+        gs.log.push(`[${L.join(" ") || "-"}] vs [${R.join(" ") || "-"}]  →  ${res}`);
+        pans = Array(N).fill(0);
+        save(); draw();
+      });
+      accuse.addEventListener("click", () => {
+        if (solvedNow(day)) return;
+        const f = fake();
+        if (Number(sel.value) === f.idx && (hl.value === "h") === f.heavy) { markSolved(day); draw(); return; }
+        gs.round++; gs.log = []; pans = Array(N).fill(0); save(); draw();
+        info.textContent = "Wrong! The elves reshuffled the presents. Three new weighings, new fake.";
+      });
+      draw();
+    },
+
+    // ----- Day 15 / 24: maze in a blizzard (fog of war) -----
+    fogmaze(mount, day) {
+      const large = mount.dataset.size === "large";
+      const CW = large ? 18 : 12, CH = large ? 12 : 8; // cells
+      const W = CW * 2 + 1, H = CH * 2 + 1;
+      const gs = gameState(day);
+      const build = () => {
+        const r = rngFor(day, gs.round);
+        const g = Array.from({ length: H }, () => Array(W).fill(1));
+        const stack = [[1, 1]];
+        g[1][1] = 0;
+        while (stack.length) {
+          const [x, y] = stack[stack.length - 1];
+          const n = [[2, 0], [-2, 0], [0, 2], [0, -2]].filter(([dx, dy]) => {
+            const nx = x + dx, ny = y + dy;
+            return nx > 0 && ny > 0 && nx < W - 1 && ny < H - 1 && g[ny][nx] === 1;
+          });
+          if (!n.length) { stack.pop(); continue; }
+          const [dx, dy] = n[Math.floor(r() * n.length)];
+          g[y + dy / 2][x + dx / 2] = 0;
+          g[y + dy][x + dx] = 0;
+          stack.push([x + dx, y + dy]);
+        }
+        if (large) { // knock out walls for loops
+          for (let k = 0; k < 18; k++) {
+            const x = 1 + Math.floor(r() * (W - 2)), y = 1 + Math.floor(r() * (H - 2));
+            if (g[y][x] === 1 && (x % 2) !== (y % 2)) g[y][x] = 0;
+          }
+        }
+        // distances from start, to place exit and presents far away
+        const dist = Array.from({ length: H }, () => Array(W).fill(-1));
+        const q = [[1, 1]]; dist[1][1] = 0;
+        while (q.length) {
+          const [x, y] = q.shift();
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (g[ny][nx] === 0 && dist[ny][nx] < 0) { dist[ny][nx] = dist[y][x] + 1; q.push([nx, ny]); }
+          }
+        }
+        const cells = [];
+        for (let y = 1; y < H; y += 2) for (let x = 1; x < W; x += 2) if (x !== 1 || y !== 1) cells.push([x, y, dist[y][x]]);
+        cells.sort((a, b) => b[2] - a[2]);
+        const exit = cells[0];
+        const presents = [];
+        if (large) {
+          const pool = cells.slice(1).filter(([x, y]) => {
+            const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => g[y + dy][x + dx] === 0).length;
+            return open === 1; // dead ends
+          });
+          while (presents.length < 3 && pool.length) {
+            const i = Math.floor(r() * Math.min(pool.length, 30));
+            const [x, y] = pool.splice(i, 1)[0];
+            if (presents.every(([px, py]) => Math.abs(px - x) + Math.abs(py - y) > 8)) presents.push([x, y]);
+          }
+        }
+        return { g, exit: [exit[0], exit[1]], presents };
+      };
+      const m = build();
+      if (!gs.pos) { gs.pos = [1, 1]; gs.seen = []; gs.got = []; gs.steps = 0; }
+      const seen = new Set(gs.seen);
+      const look = () => {
+        const [x, y] = gs.pos;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) seen.add((y + dy) * W + (x + dx));
+        gs.seen = [...seen];
+      };
+      look();
+
+      mount.innerHTML = "";
+      const grid = el("div", "fm-grid");
+      grid.style.gridTemplateColumns = `repeat(${W}, 1fr)`;
+      grid.style.maxWidth = (large ? 26 : 30) * W / 2 + "px";
+      const tiles = [];
+      for (let i = 0; i < W * H; i++) { const t = el("div", "fm-t"); tiles.push(t); grid.appendChild(t); }
+      const pad = el("div", "fm-pad");
+      const info = el("p", "mm-info");
+      const dirs = { up: [0, -1, "↑"], left: [-1, 0, "←"], down: [0, 1, "↓"], right: [1, 0, "→"] };
+      for (const [k, [dx, dy, label]] of Object.entries(dirs)) {
+        const b = el("button", "fm-btn fm-" + k, label);
+        b.type = "button";
+        b.setAttribute("aria-label", "Move " + k);
+        b.addEventListener("click", () => move(dx, dy));
+        pad.appendChild(b);
+      }
+      mount.append(grid, pad, info);
+
+      const key = (x, y) => x + "," + y;
+      const draw = () => {
+        const [px, py] = gs.pos;
+        const got = new Set(gs.got);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const t = tiles[y * W + x];
+          let cls = "fm-t", txt = "";
+          if (!seen.has(y * W + x)) cls += " fog";
+          else if (m.g[y][x]) cls += " wall";
+          else cls += " floor";
+          if (seen.has(y * W + x)) {
+            if (x === m.exit[0] && y === m.exit[1]) txt = large ? "🛷" : "🚪";
+            if (m.presents.some(([a, b]) => a === x && b === y) && !got.has(key(x, y))) txt = "🎁";
+          }
+          if (x === px && y === py) { txt = "🧝"; cls += " me"; }
+          t.className = cls;
+          t.textContent = txt;
+        }
+        const done = solvedNow(day);
+        info.textContent = done ? `You made it! Steps: ${gs.steps}` :
+          `Steps: ${gs.steps}` + (large ? ` · Presents: ${gs.got.length}/3` : "");
+      };
+      const move = (dx, dy) => {
+        if (solvedNow(day)) return;
+        const [x, y] = gs.pos;
+        const nx = x + dx, ny = y + dy;
+        if (m.g[ny][nx]) return;
+        gs.pos = [nx, ny];
+        gs.steps++;
+        look();
+        if (m.presents.some(([a, b]) => a === nx && b === ny) && !gs.got.includes(key(nx, ny))) gs.got.push(key(nx, ny));
+        const atExit = nx === m.exit[0] && ny === m.exit[1];
+        if (atExit && gs.got.length >= m.presents.length) { save(); markSolved(day); draw(); return; }
+        save(); draw();
+        if (atExit && large) info.textContent = `The sleigh won't start: presents on board ${gs.got.length}/3.`;
+      };
+      keyHandler = (e) => {
+        const map = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down",
+          ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right" };
+        const d = map[e.key];
+        if (!d) return;
+        e.preventDefault();
+        move(dirs[d][0], dirs[d][1]);
+      };
+      draw();
+    },
+
+    // ----- Day 17: rotate pipe segments -----
+    pipes(mount, day) {
+      const N = 6;
+      const gs = gameState(day);
+      const CH = { 1: "╹", 2: "╺", 4: "╻", 8: "╸", 3: "┗", 6: "┏", 12: "┓", 9: "┛", 5: "┃", 10: "━",
+        7: "┣", 14: "┳", 13: "┫", 11: "┻", 15: "╋" };
+      const rot = (b) => ((b << 1) | (b >> 3)) & 15;
+      const D = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]]; // dx, dy, bit, opposite
+      const build = () => {
+        const r = rngFor(day, gs.round);
+        const t = Array(N * N).fill(0);
+        const seen = new Set([0]);
+        const stack = [0];
+        while (stack.length) {
+          const c = stack[stack.length - 1];
+          const x = c % N, y = Math.floor(c / N);
+          const opts = D.filter(([dx, dy]) => {
+            const nx = x + dx, ny = y + dy;
+            return nx >= 0 && ny >= 0 && nx < N && ny < N && !seen.has(ny * N + nx);
+          });
+          // prefer branching a bit less than pure DFS so we get T-pieces
+          if (!opts.length || (stack.length > 1 && r() < 0.25)) {
+            stack.splice(Math.floor(r() * stack.length), 1); // growing-tree: sometimes continue elsewhere
+            continue;
+          }
+          const [dx, dy, bit, opp] = opts[Math.floor(r() * opts.length)];
+          const n = (y + dy) * N + (x + dx);
+          t[c] |= bit; t[n] |= opp;
+          seen.add(n); stack.push(n);
+        }
+        // add any cells the random pruning skipped (connect to an already-connected neighbour)
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (let c = 0; c < N * N; c++) {
+            if (seen.has(c)) continue;
+            const x = c % N, y = Math.floor(c / N);
+            for (const [dx, dy, bit, opp] of D) {
+              const nx = x + dx, ny = y + dy, n = ny * N + nx;
+              if (nx >= 0 && ny >= 0 && nx < N && ny < N && seen.has(n)) { t[c] |= bit; t[n] |= opp; seen.add(c); changed = true; break; }
+            }
+          }
+        }
+        const src = Math.floor(r() * N * N);
+        const start = t.map((b) => { let v = b; const k = Math.floor(r() * 4); for (let i = 0; i < k; i++) v = rot(v); return v; });
+        return { start, src };
+      };
+      const m = build();
+      if (!gs.tiles) gs.tiles = m.start;
+      mount.innerHTML = "";
+      const grid = el("div", "pp-grid");
+      const cells = [];
+      for (let i = 0; i < N * N; i++) {
+        const b = el("button", "pp-cell");
+        b.type = "button";
+        b.setAttribute("aria-label", `Pipe row ${Math.floor(i / N) + 1}, column ${(i % N) + 1}`);
+        b.addEventListener("click", () => {
+          if (solvedNow(day)) return;
+          gs.tiles[i] = rot(gs.tiles[i]);
+          gs.moves = (gs.moves || 0) + 1;
+          if (check().solved) { save(); markSolved(day); draw(); return; }
+          save(); draw();
+        });
+        cells.push(b); grid.appendChild(b);
+      }
+      const info = el("p", "mm-info");
+      mount.append(grid, info);
+      const check = () => {
+        const t = gs.tiles;
+        let leaks = 0;
+        for (let c = 0; c < N * N; c++) {
+          const x = c % N, y = Math.floor(c / N);
+          for (const [dx, dy, bit, opp] of D) {
+            if (!(t[c] & bit)) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= N || ny >= N || !(t[ny * N + nx] & opp)) leaks++;
+          }
+        }
+        const wet = new Set([m.src]);
+        const q = [m.src];
+        while (q.length) {
+          const c = q.shift(), x = c % N, y = Math.floor(c / N);
+          for (const [dx, dy, bit, opp] of D) {
+            const nx = x + dx, ny = y + dy, n = ny * N + nx;
+            if ((t[c] & bit) && nx >= 0 && ny >= 0 && nx < N && ny < N && (t[n] & opp) && !wet.has(n)) { wet.add(n); q.push(n); }
+          }
+        }
+        return { wet, leaks, solved: leaks === 0 && wet.size === N * N };
+      };
+      const draw = () => {
+        const { wet } = check();
+        cells.forEach((b, i) => {
+          b.textContent = CH[gs.tiles[i]] || " ";
+          b.className = "pp-cell" + (wet.has(i) ? " wet" : "") + (i === m.src ? " src" : "");
+          b.dataset.tap = i === m.src ? "☕" : "";
+        });
+        info.textContent = solvedNow(day) ? "Cocoa is flowing everywhere!" : `Segments reached: ${wet.size}/${N * N} · Rotations: ${gs.moves || 0}`;
+      };
+      draw();
+    },
+
+    // ----- Day 21: guess the secret rule -----
+    rule(mount, day) {
+      const TESTS = 15, QUIZ = 8;
+      const gs = gameState(day);
+      gs.tests = gs.tests || [];
+      const digits = (n) => String(n).split("").map(Number);
+      const atoms = [];
+      for (let k = 3; k <= 9; k++) atoms.push((n) => n % k === 0);
+      atoms.push((n) => digits(n).reduce((a, b) => a + b, 0) % 2 === 0);
+      for (let d = 1; d <= 9; d++) atoms.push((n) => String(n).includes(String(d)));
+      for (let t = 200; t <= 800; t += 100) atoms.push((n) => n > t);
+      atoms.push((n) => { const s = digits(n); return s[0] < s[s.length - 1]; });
+      atoms.push((n) => new Set(String(n)).size < String(n).length);
+      atoms.push((n) => n % 2 === 1);
+      const makeRule = () => {
+        const r = rngFor(day, gs.round);
+        for (;;) {
+          const a = atoms[Math.floor(r() * atoms.length)], b = atoms[Math.floor(r() * atoms.length)];
+          const both = r() < 0.5; // either one property, or two properties that must both hold
+          const f = both ? (n) => a(n) && b(n) : a;
+          let c = 0;
+          for (let n = 1; n <= 999; n++) if (f(n)) c++;
+          if (c > 250 && c < 750) {
+            const quiz = [];
+            let pass = 0;
+            while (quiz.length < QUIZ) {
+              const n = 1 + Math.floor(r() * 999);
+              if (quiz.includes(n)) continue;
+              const want = quiz.length < 3 ? true : quiz.length < 6 ? false : null;
+              if (want !== null && f(n) !== want) continue;
+              quiz.push(n); if (f(n)) pass++;
+            }
+            for (let i = quiz.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [quiz[i], quiz[j]] = [quiz[j], quiz[i]]; }
+            return { f, quiz };
+          }
+        }
+      };
+      const rule = makeRule();
+      mount.innerHTML = "";
+      const row = el("div", "answer-row");
+      const input = el("input");
+      input.type = "text"; input.inputMode = "numeric"; input.maxLength = 3; input.placeholder = "1-999";
+      input.setAttribute("aria-label", "Serial number to test");
+      const test = el("button", "", "Show inspector");
+      test.type = "button";
+      row.append(input, test);
+      const log = el("div", "rl-log");
+      const quizBox = el("div", "rl-quiz");
+      const submit = el("button", "", "Submit predictions");
+      submit.type = "button";
+      const info = el("p", "mm-info");
+      mount.append(row, log, el("p", "", "Predict: click each number to mark it as passing ✓ or rejected ✗."), quizBox, submit, info);
+      const marks = Array(QUIZ).fill(null);
+      const qbtns = rule.quiz.map((n, i) => {
+        const b = el("button", "rl-q", String(n));
+        b.type = "button";
+        b.addEventListener("click", () => { marks[i] = marks[i] === true ? false : true; draw(); });
+        quizBox.appendChild(b);
+        return b;
+      });
+      const draw = () => {
+        log.innerHTML = "";
+        for (const n of gs.tests) log.appendChild(el("span", rule.f(n) ? "rl-pass" : "rl-fail", `${n} ${rule.f(n) ? "✓" : "✗"}`));
+        qbtns.forEach((b, i) => { b.textContent = rule.quiz[i] + (marks[i] === null ? "" : marks[i] ? " ✓" : " ✗"); b.className = "rl-q" + (marks[i] === null ? "" : marks[i] ? " rl-pass" : " rl-fail"); });
+        const done = solvedNow(day);
+        test.disabled = done || gs.tests.length >= TESTS;
+        submit.disabled = done;
+        info.textContent = done ? "The inspector nods approvingly." : `Tests left: ${TESTS - gs.tests.length}`;
+      };
+      test.addEventListener("click", () => {
+        const n = Number(input.value);
+        if (!Number.isInteger(n) || n < 1 || n > 999) { info.textContent = "Enter a whole number from 1 to 999."; return; }
+        if (gs.tests.length >= TESTS || gs.tests.includes(n)) return;
+        gs.tests.push(n); input.value = ""; save(); draw();
+      });
+      submit.addEventListener("click", () => {
+        if (marks.includes(null)) { info.textContent = "Mark all eight numbers first."; return; }
+        const wrong = rule.quiz.filter((n, i) => rule.f(n) !== marks[i]).length;
+        if (!wrong) { save(); markSolved(day); draw(); return; }
+        gs.round++; gs.tests = []; save();
+        GAMES.rule(mount, day);
+        mount.querySelector(".mm-info").textContent = `${wrong} of 8 were wrong. A new inspector with a new rule has arrived!`;
       });
       draw();
     },

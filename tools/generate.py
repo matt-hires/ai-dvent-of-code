@@ -354,25 +354,16 @@ gen 4:    #       #</pre>
        total11, 3)
 
 # ---------------------------------------------------------------- Day 12
-N12 = 300
-primes = {p for p in range(2, N12 + 1) if all(p % q for q in range(2, int(p ** 0.5) + 1))}
-doors = [False] * (N12 + 1)
-for k in range(1, N12 + 1):
-    if k in primes:
-        continue
-    for d in range(k, N12 + 1, k):
-        doors[d] = not doors[d]
-ans12 = sum(doors[1:])
-puzzle(12, "Advent Doors", f"""
-<p>The workshop has a corridor with {N12} doors, numbered 1 to {N12}, all of them closed. {N12} elves,
-numbered 1 to {N12}, walk down the corridor one after another. Elf number <i>k</i> toggles every
-<i>k</i>-th door (opens it if it is closed, closes it if it is open): elf 1 toggles every door,
-elf 2 toggles doors 2, 4, 6, ..., and so on.</p>
-<p>There is one catch: all elves whose number is a <b>prime</b> are on their coffee break and skip
-their walk.</p>
-<p><b>How many doors are open at the end?</b></p>
-""", "Door n is toggled once for every divisor of n that is not prime. It ends up open if that number is odd.",
-       ans12, 3)
+puzzle(12, "The Fake Present", """
+<p>Twelve presents look exactly the same, but one of them is a fake: it is either a bit
+<b>heavier</b> or a bit <b>lighter</b> than the others. Nobody knows which.</p>
+<p>You may use the old balance scale <b>three times</b>. Click a present to put it on the left pan,
+click again for the right pan, once more to take it off. Then name the fake and say whether it is
+heavier or lighter. Every player's fake is different, and a wrong accusation makes the elves
+reshuffle the presents.</p>
+<div class="interactive" data-kind="scale"></div>
+""", "Start with four presents on each side. Whatever the scale says, you can then narrow it down to at most three candidates, and you still know whether the fake must be heavier or lighter for some of them.",
+       None, 3, interactive="scale")
 
 # ---------------------------------------------------------------- Day 13
 prog13 = """push 3
@@ -490,54 +481,13 @@ yo-yo) and wears a hat in a different colour (red, green, blue, gold, white).</p
        ans14, 3)
 
 # ---------------------------------------------------------------- Day 15
-rng = random.Random(2026_15)
-W15, H15 = 39, 17  # odd sizes
-grid15 = [["#"] * W15 for _ in range(H15)]
-stack = [(1, 1)]
-grid15[1][1] = "."
-while stack:
-    cx, cy = stack[-1]
-    nbrs = [(cx + dx, cy + dy, dx, dy) for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2))
-            if 0 < cx + dx < W15 - 1 and 0 < cy + dy < H15 - 1 and grid15[cy + dy][cx + dx] == "#"]
-    if not nbrs:
-        stack.pop()
-        continue
-    nx, ny, dx, dy = rng.choice(nbrs)
-    grid15[cy + dy // 2][cx + dx // 2] = "."
-    grid15[ny][nx] = "."
-    stack.append((nx, ny))
-# knock out some extra walls to create loops
-for _ in range(30):
-    x15, y15 = rng.randrange(1, W15 - 1), rng.randrange(1, H15 - 1)
-    if grid15[y15][x15] == "#" and ((x15 % 2 == 1) != (y15 % 2 == 1)):
-        grid15[y15][x15] = "."
-grid15[1][1] = "S"
-grid15[H15 - 2][W15 - 2] = "E"
-
-
-def bfs(grid, start, goal):
-    q = deque([(start, 0)])
-    seen = {start}
-    while q:
-        (x, y), d = q.popleft()
-        if (x, y) == goal:
-            return d
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nx, ny = x + dx, y + dy
-            if grid[ny][nx] != "#" and (nx, ny) not in seen:
-                seen.add((nx, ny))
-                q.append(((nx, ny), d + 1))
-
-
-ans15 = bfs(grid15, (1, 1), (W15 - 2, H15 - 2))
-puzzle(15, "The Hedge Maze", f"""
-<p>Behind the workshop is a hedge maze made of snow. You start at <code>S</code> and want to reach
-<code>E</code>. Each step moves you one tile up, down, left or right. You cannot walk through
-walls (<code>#</code>).</p>
-{pre(chr(10).join("".join(r) for r in grid15))}
-<p><b>What is the minimum number of steps from S to E?</b></p>
-""", "Breadth-first search finds the shortest path in an unweighted grid. Careful: the maze has a few loops, so the first path you find by hand might not be the shortest.",
-       ans15, 3)
+puzzle(15, "Lost in the Blizzard", """
+<p>A blizzard hit the workshop yard and you can barely see your own boots. You (<b>🧝</b>) can only
+see the tiles right next to you. Somewhere in this maze is the warm workshop door (<b>🚪</b>).</p>
+<p>Move with the <b>arrow keys</b>, <b>WASD</b> or the buttons below. Every player gets their own maze.</p>
+<div class="interactive" data-kind="fogmaze" data-size="small"></div>
+""", "Keep one hand on the wall: if you always follow the wall on your right side, you will eventually reach the door in a maze like this.",
+       None, 3, interactive="fogmaze")
 
 # ---------------------------------------------------------------- Day 16
 deps16 = {
@@ -566,20 +516,14 @@ requirements are done), they always pick the one that comes <b>first in the alph
        "".join(order16), 3)
 
 # ---------------------------------------------------------------- Day 17
-coins17 = [1, 2, 5, 10, 20, 50]
-T17 = 100
-ways = [1] + [0] * T17
-for c in coins17:
-    for v in range(c, T17 + 1):
-        ways[v] += ways[v - c]
-puzzle(17, "Candy Cane Change", f"""
-<p>The North Pole tuck shop sells candy canes for {T17} cents. The shop only accepts coins worth
-1, 2, 5, 10, 20 and 50 cents, and you have plenty of each.</p>
-<p>Paying with one 50 + two 20 + one 10 is the same way as paying with one 10 + two 20 + one 50: only
-how many coins of each kind you use matters, not their order.</p>
-<p><b>In how many different ways can you pay exactly {T17} cents?</b></p>
-""", "Dynamic programming: ways[0] = 1, then for each coin c (outer loop!) and each value v from c up to 100: ways[v] += ways[v - c].",
-       ways[T17], 4)
+puzzle(17, "Frozen Pipes", """
+<p>The hot cocoa pipeline froze overnight and the elves took it apart. Click a pipe segment to
+rotate it by 90&deg;. Get the cocoa flowing from the tap (<b>☕</b>) through <b>every</b> segment,
+with no open pipe ends anywhere. Segments that cocoa already reaches are highlighted.</p>
+<p>Every player's pipeline is different.</p>
+<div class="interactive" data-kind="pipes"></div>
+""", "Start at the edges and corners: a segment there can only point in a few directions without leaking out of the grid. Straight pieces next to a border have exactly one valid orientation.",
+       None, 4, interactive="pipes")
 
 # ---------------------------------------------------------------- Day 18
 # Interactive: the code is random per player and only lives in their browser.
@@ -636,18 +580,16 @@ your original board.</p>
        None, 4, interactive="lightsout")
 
 # ---------------------------------------------------------------- Day 21
-lights21 = [("Red", 17, 4), ("Gold", 19, 11), ("Green", 23, 0), ("Blue", 29, 21), ("Silver", 31, 7)]
-t21 = next(t for t in range(17 * 19 * 23 * 29 * 31)
-           if all(t % p == o for _, p, o in lights21))
-lines21 = [f"{n:<7} flashes every {p} seconds, first at second {o}" for n, p, o in lights21]
-puzzle(21, "Synchronised Lights", f"""
-<p>The tree on the town square has five strings of lights. Each string flashes for a moment at a
-regular interval. A clock starts at second 0.</p>
-{pre(chr(10).join(lines21))}
-<p>For example, the Red string flashes at seconds 4, 21, 38, 55, ...</p>
-<p><b>At which second do all five strings flash at the same time for the first time?</b></p>
-""", "Brute force over every second is slow-ish but feasible. Faster: handle one string at a time. Once you have a time t that works for the first strings, step in multiples of the product of their periods.",
-       t21, 5)
+puzzle(21, "The Quality Inspector", """
+<p>Inspector Elf checks the serial numbers (1 to 999) of all toys leaving the workshop. Some
+numbers pass, others are rejected, according to a <b>secret rule</b>. Every player's inspector uses
+a different rule. It is either one simple property (divisibility, a digit, size, ...) or two of them that must <b>both</b> hold.</p>
+<p>You may show the inspector up to <b>15</b> serial numbers of your choice. Then you get eight new
+numbers and must predict for each one whether it passes. All eight must be right. If not, the
+inspector is replaced by a new one with a new rule.</p>
+<div class="interactive" data-kind="rule"></div>
+""", "Test numbers that differ in only one property at a time, e.g. 120 and 121, or 300 and 700. Look at both the numbers that pass and the ones that fail.",
+       None, 5, interactive="rule")
 
 # ---------------------------------------------------------------- Day 22
 # Interactive: a black box with random parameters per player and limited queries.
@@ -747,91 +689,17 @@ continues with the next line.</li>
        ans23, 5)
 
 # ---------------------------------------------------------------- Day 24
-rng = random.Random(2026_24)
-N24 = 16
-cost24 = [[rng.choice("123456789") for _ in range(N24)] for _ in range(N24)]
-# carve a cheap-looking but misleading diagonal band and some walls
-for i in range(N24):
-    for j in range(N24):
-        if abs(i - j) <= 1 and rng.random() < 0.7:
-            cost24[i][j] = rng.choice("789")
-portals = {}
-spots = set()
-for letter in "abcd":
-    for _ in range(2):
-        while True:
-            p = (rng.randrange(N24), rng.randrange(N24))
-            if p not in spots and p not in ((0, 0), (N24 - 1, N24 - 1)):
-                break
-        spots.add(p)
-        portals.setdefault(letter, []).append(p)
-        cost24[p[0]][p[1]] = letter
-cost24[0][0] = "0"
+puzzle(24, "Christmas Eve Blizzard", """
+<p>It's Christmas Eve and the worst blizzard of the century hits the North Pole. Three presents
+(<b>🎁</b>) fell off the sleigh somewhere in the snowy maze. Find all three, then get to the sleigh
+(<b>🛷</b>). The sleigh won't take off until all presents are back on board.</p>
+<p>Again you can only see the tiles right next to you. Move with the <b>arrow keys</b>,
+<b>WASD</b> or the buttons below. The maze is bigger this time and it has loops, so following one
+wall won't always get you everywhere. Every player gets their own maze. Merry Christmas! 🎄</p>
+<div class="interactive" data-kind="fogmaze" data-size="large"></div>
+""", "Explore systematically: at every junction, remember which ways you have already tried. The tiles you have seen stay visible, so the map you uncover is your notebook.",
+       None, 5, interactive="fogmaze")
 
-
-def dijkstra24():
-    dist = {(0, 0): 0}
-    pq = [(0, 0, 0)]
-    twin = {}
-    for a, b in portals.values():
-        twin[a], twin[b] = b, a
-    while pq:
-        d, r, c = heapq.heappop(pq)
-        if d > dist.get((r, c), 1e18):
-            continue
-        if (r, c) == (N24 - 1, N24 - 1):
-            return d
-        nxt = []
-        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < N24 and 0 <= nc < N24:
-                ch = cost24[nr][nc]
-                nxt.append(((nr, nc), 5 if ch.isalpha() else int(ch)))
-        if (r, c) in twin:
-            nxt.append((twin[(r, c)], 1))
-        for (nr, nc), w in nxt:
-            nd = d + w
-            if nd < dist.get((nr, nc), 1e18):
-                dist[(nr, nc)] = nd
-                heapq.heappush(pq, (nd, nr, nc))
-
-
-ans24 = dijkstra24()
-
-
-def dijkstra24_noportal():
-    dist = {(0, 0): 0}
-    pq = [(0, 0, 0)]
-    while pq:
-        d, r, c = heapq.heappop(pq)
-        if d > dist.get((r, c), 1e18):
-            continue
-        if (r, c) == (N24 - 1, N24 - 1):
-            return d
-        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nr, nc = r + dr, c + dc
-            if 0 <= nr < N24 and 0 <= nc < N24:
-                ch = cost24[nr][nc]
-                nd = d + (5 if ch.isalpha() else int(ch))
-                if nd < dist.get((nr, nc), 1e18):
-                    dist[(nr, nc)] = nd
-                    heapq.heappush(pq, (nd, nr, nc))
-
-
-NOPORTAL24 = dijkstra24_noportal()
-assert ans24 < NOPORTAL24, (ans24, NOPORTAL24)
-puzzle(24, "Santa's Route", f"""
-<p>It's Christmas Eve. Santa starts in the top-left corner of the map (marked <code>0</code>) and must
-reach the bottom-right corner. He moves one tile up, down, left or right at a time. Entering a tile
-with a digit costs that many minutes of flying through bad weather.</p>
-<p>Some tiles contain a chimney marked with a letter. Entering a chimney tile costs <b>5</b> minutes.
-Each letter appears exactly twice. While standing on a chimney, Santa may slide down and pop out of the
-other chimney with the same letter, which costs <b>1</b> minute. He can also just walk on.</p>
-{pre(chr(10).join("".join(r) for r in cost24))}
-<p><b>What is the minimum number of minutes Santa needs to reach the bottom-right corner?</b>
-(The starting tile costs nothing. The goal tile's cost counts when he enters it.)</p>
-""", "Dijkstra's algorithm on the grid. Treat each chimney pair as an extra edge with cost 1 between the two chimney tiles. Without the chimneys the best route is " + str(NOPORTAL24) + " minutes, so use that to check your solver.",
-       ans24, 5)
 
 # ---------------------------------------------------------------- output
 assert [p["day"] for p in PUZZLES] == list(range(1, 25))
