@@ -801,7 +801,11 @@
       const draw = () => {
         const { wet } = check();
         cells.forEach((b, i) => {
-          b.textContent = CH[gs.tiles[i]] || " ";
+          const v = gs.tiles[i];
+          b.innerHTML = '<span class="hub"></span>' +
+            [[1, "n"], [2, "e"], [4, "s"], [8, "w"]].filter(([bit]) => v & bit).map(([, c]) => `<span class="arm ${c}"></span>`).join("");
+          b.dataset.mask = v;
+          b.setAttribute("aria-label", `Pipe row ${Math.floor(i / N) + 1}, column ${(i % N) + 1}: ${CH[v]}`);
           b.className = "pp-cell" + (wet.has(i) ? " wet" : "") + (i === m.src ? " src" : "");
           b.dataset.tap = i === m.src ? "☕" : "";
         });
