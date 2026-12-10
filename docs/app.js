@@ -282,8 +282,8 @@
   const solvedNow = (day) => state.solved.includes(day);
   // Square cells that shrink on narrow screens: at most `max` rem, otherwise fit the viewport
   // (minus page padding and `extra` rem for labels next to the grid).
-  const sizeGrid = (grid, cols, max, extra = 0) => {
-    grid.style.setProperty("--cell", `min(${max}rem, calc((100vw - ${4.5 + extra}rem) / ${cols}))`);
+  const sizeGrid = (grid, cols, max, extra = 0, gapPx = 0) => {
+    grid.style.setProperty("--cell", `min(${max}rem, calc((100vw - ${5.2 + extra}rem - ${gapPx * (cols - 1)}px) / ${cols}))`);
     grid.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
   };
   // Swipe detection for touch screens (used by the mazes)
@@ -397,7 +397,7 @@
       mount.innerHTML = "";
       const grid = el("div", "lo-grid");
       const BITS = opt(mount, "bits", "") !== "";
-      sizeGrid(grid, N, 3, BITS ? 8.5 : 0);
+      sizeGrid(grid, N, 3, BITS ? 6.5 : 0, 6);
       if (BITS) grid.style.gridTemplateColumns += " auto";
       const regs = [];
       const info = el("p", "mm-info");
@@ -431,7 +431,8 @@
         const lit = gs.board.reduce((a, b) => a + b, 0);
         regs.forEach((r, row) => {
           const bits = gs.board.slice(row * N, row * N + N).join("");
-          r.textContent = `r${row} = 0b${bits} = ${parseInt(bits, 2)}`;
+          r.textContent = window.innerWidth > 600 ? `r${row} = 0b${bits} = ${parseInt(bits, 2)}` : `r${row}=${parseInt(bits, 2)}`;
+          r.title = `r${row} = 0b${bits} = ${parseInt(bits, 2)}`;
         });
         info.textContent = BITS
           ? (solvedNow(day) ? `All registers are 0. Solved in ${gs.moves} flips.` : `Set bits: ${lit} · Flips: ${gs.moves}`)
@@ -664,7 +665,7 @@
 
       mount.innerHTML = "";
       const grid = el("div", "fm-grid");
-      grid.style.gridTemplateColumns = `repeat(${W}, 1fr)`;
+      grid.style.gridTemplateColumns = `repeat(${W}, minmax(0, 1fr))`;
       grid.style.maxWidth = Math.min(30, 900 / W) * W + "px";
       const tiles = [];
       for (let i = 0; i < W * H; i++) { const t = el("div", "fm-t"); tiles.push(t); grid.appendChild(t); }
@@ -992,7 +993,7 @@
       if (solved() && !solvedNow(day)) { gs.round++; gs.tiles = shuffle(); }
       mount.innerHTML = "";
       const grid = el("div", "sl-grid");
-      sizeGrid(grid, N, 3.4);
+      sizeGrid(grid, N, 3.4, 0, 4);
       const cells = [];
       for (let i = 0; i < N * N; i++) {
         const b = el("button", "sl-cell");
@@ -1110,7 +1111,7 @@
       let flagMode = false;
       mount.innerHTML = "";
       const grid = el("div", "mn-grid");
-      sizeGrid(grid, W, 2.1);
+      sizeGrid(grid, W, 2.1, 0, 2);
       const cells = [];
       for (let i = 0; i < W * H; i++) {
         const b = el("button", "mn-cell");

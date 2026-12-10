@@ -206,7 +206,7 @@ button.secondary { background: transparent; color: var(--gold); border: 1px soli
 .mm-info { color: var(--muted); margin: 0.6rem 0; }
 .mm-history { font-family: var(--mono); padding-left: 1.6rem; margin: 0.4rem 0; }
 .mm-history li { margin: 0.15rem 0; white-space: pre; }
-.lo-grid { display: grid; gap: 0.4rem; }
+.lo-grid { display: grid; gap: 6px; }
 .lo-cell { width: var(--cell, 3rem); height: var(--cell, 3rem); padding: 0; border-radius: 50%; background: #1a2733; border: 2px solid #2a3f52; }
 .lo-cell.on { background: radial-gradient(circle, #fff6c2, var(--gold) 55%, #b8860b); border-color: var(--gold); box-shadow: 0 0 14px var(--gold); }
 .bb-target { font-size: 1.1rem; }
@@ -298,3 +298,6 @@ button, .door, .fm-grid { touch-action: manipulation; -webkit-tap-highlight-colo
   .lo-reg { font-size: 0.75rem; padding-left: 0.3rem; }
   .pager { font-size: 0.9rem; }
 }
+
+code, pre, .ps-code, .mm-history, input { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.fm-t { overflow: hidden; min-width: 0; }
