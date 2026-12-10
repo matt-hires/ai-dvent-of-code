@@ -204,12 +204,14 @@
   }
 
   $("reset").addEventListener("click", () => {
-    if (!window.confirm("Really forget all opened doors and stars?")) return;
+    if (!window.confirm("Really forget all opened doors, stars and game states? Every game will start fresh with a new board.")) return;
     state.opened = [];
     state.solved = [];
     state.openedAt = {};
     state.solvedAt = {};
     state.caught = {};
+    state.games = {}; // all mini-game states (boards, attempts, positions)
+    state.seed = crypto.getRandomValues(new Uint32Array(1))[0]; // fresh boards and codes
     save();
     route();
   });
