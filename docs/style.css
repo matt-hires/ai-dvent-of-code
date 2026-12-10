@@ -167,3 +167,19 @@ footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bo
   .snow { display: none; }
   .door { transform: none; }
 }
+
+.trail {
+  position: fixed;
+  pointer-events: none;
+  z-index: 100;
+  color: var(--gold);
+  text-shadow: 0 0 6px var(--gold);
+  transform: translate(-50%, -50%);
+  animation: trail 0.9s ease-out forwards;
+}
+@keyframes trail {
+  to {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + 28px)) rotate(var(--rot)) scale(0.2);
+    opacity: 0;
+  }
+}

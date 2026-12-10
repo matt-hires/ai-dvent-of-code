@@ -185,3 +185,25 @@
     snow.appendChild(f);
   }
 })();
+
+// ---------- star trail behind the mouse cursor ----------
+(() => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!window.matchMedia("(pointer: fine)").matches) return; // skip touch devices
+  let last = 0;
+  window.addEventListener("pointermove", (e) => {
+    const now = performance.now();
+    if (now - last < 35) return;
+    last = now;
+    const s = document.createElement("span");
+    s.className = "trail";
+    s.textContent = Math.random() < 0.3 ? "✦" : "★";
+    s.style.left = e.clientX + "px";
+    s.style.top = e.clientY + "px";
+    s.style.setProperty("--dx", (Math.random() - 0.5) * 30 + "px");
+    s.style.setProperty("--rot", (Math.random() - 0.5) * 180 + "deg");
+    s.style.fontSize = 8 + Math.random() * 8 + "px";
+    document.body.appendChild(s);
+    s.addEventListener("animationend", () => s.remove());
+  }, { passive: true });
+})();
