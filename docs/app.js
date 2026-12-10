@@ -14,7 +14,7 @@
       return {};
     }
   };
-  const state = Object.assign({ opened: [], solved: [], unlockAll: false }, load());
+  const state = Object.assign({ opened: [], solved: [], unlockAll: false, openedAt: {}, solvedAt: {}, caught: {} }, load());
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
   // ---------- hidden switch: ?alle / ?all unlocks everything, ?locked restores ----------
@@ -80,10 +80,9 @@
       return;
     }
     current = p;
-    if (!state.opened.includes(day)) {
-      state.opened.push(day);
-      save();
-    }
+    if (!state.opened.includes(day)) state.opened.push(day);
+    if (!state.openedAt[day] && !state.solved.includes(day)) state.openedAt[day] = Date.now();
+    save();
     $("calendar").hidden = true;
     $("puzzle").hidden = false;
     $("puzzle-title").textContent = `Day ${day}: ${p.title}`;
@@ -103,17 +102,49 @@
     window.scrollTo(0, 0);
   }
 
+  const fmtDuration = (ms) => {
+    const s = Math.max(0, Math.round(ms / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return (h ? h + "h " : "") + (h || m ? m + "m " : "") + sec + "s";
+  };
+  const solveTime = (day) =>
+    state.openedAt[day] && state.solvedAt[day] ? fmtDuration(state.solvedAt[day] - state.openedAt[day]) : null;
+
+  function shareText(day) {
+    const p = PUZZLES.find((x) => x.day === day);
+    const t = solveTime(day);
+    const robots = state.caught[day] || 0;
+    return `Matt-vent of Code, Day ${day} (${p.title}) ★` +
+      (t ? ` solved in ${t} after opening the door` : " solved") +
+      (robots ? ` (and caught asking a robot ${robots}× 🤖)` : "") +
+      `\n${location.origin}${location.pathname}`;
+  }
+
   function setSolvedUi(solved) {
     const fb = $("feedback");
     $("puzzle").classList.toggle("is-solved", solved);
+    $("share").hidden = !solved;
     if (solved) {
+      const t = solveTime(current.day);
       fb.className = "feedback ok";
-      fb.textContent = "★ Solved! You earned a star for this day.";
+      fb.textContent = "★ Solved!" + (t ? ` It took you ${t} after opening the door.` : " You earned a star for this day.");
     } else {
       fb.className = "feedback";
       fb.textContent = "";
     }
   }
+
+  $("share").addEventListener("click", async () => {
+    if (!current) return;
+    const text = shareText(current.day);
+    try {
+      await navigator.clipboard.writeText(text);
+      $("share").textContent = "Copied!";
+    } catch {
+      window.prompt("Copy this:", text);
+    }
+    setTimeout(() => ($("share").textContent = "Copy result to share"), 1500);
+  });
 
   $("answer-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -121,10 +152,19 @@
     const guess = normalize($("answer").value);
     if (!guess) return;
     const fb = $("feedback");
+    if (current.trap && guess.includes(current.trap)) {
+      state.caught[current.day] = (state.caught[current.day] || 0) + 1;
+      save();
+      fb.className = "feedback robot";
+      fb.textContent = "🤖 Caught you! That answer came from a robot, not from your brain. " +
+        "The elves have noted this on your share card. Try solving it yourself!";
+      return;
+    }
     const hash = await sha256(`${SALT}:${current.day}:${guess}`);
     if (hash === current.hash) {
       if (!state.solved.includes(current.day)) {
         state.solved.push(current.day);
+        state.solvedAt[current.day] = Date.now();
         save();
       }
       setSolvedUi(true);
@@ -153,6 +193,9 @@
     if (!window.confirm("Really forget all opened doors and stars?")) return;
     state.opened = [];
     state.solved = [];
+    state.openedAt = {};
+    state.solvedAt = {};
+    state.caught = {};
     save();
     route();
   });

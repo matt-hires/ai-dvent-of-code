@@ -183,3 +183,16 @@ footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bo
     opacity: 0;
   }
 }
+
+/* honeypot: invisible on screen, but part of copied/scraped text */
+.hp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  color: transparent;
+}
+.feedback.robot { color: #9bd1ff; }
+button.secondary { background: transparent; color: var(--gold); border: 1px solid var(--gold); margin-top: 0.4rem; }
