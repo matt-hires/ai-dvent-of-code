@@ -1,0 +1,187 @@
+(() => {
+  "use strict";
+
+  const YEAR = 2026;
+  const PUZZLES = window.MVOC_PUZZLES;
+  const SALT = window.MVOC_SALT;
+  const KEY = "mvoc-" + YEAR;
+
+  // ---------- storage ----------
+  const load = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY)) || {};
+    } catch {
+      return {};
+    }
+  };
+  const state = Object.assign({ opened: [], solved: [], unlockAll: false }, load());
+  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+
+  // ---------- hidden switch: ?alle / ?all unlocks everything, ?locked restores ----------
+  const params = new URLSearchParams(location.search);
+  if (params.has("alle") || params.has("all")) state.unlockAll = true;
+  if (params.has("locked")) state.unlockAll = false;
+  if ([...params.keys()].some((k) => ["alle", "all", "locked"].includes(k))) {
+    save();
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+
+  const isUnlocked = (day) => {
+    if (state.unlockAll) return true;
+    return new Date() >= new Date(YEAR, 11, day); // local midnight, Dec <day>
+  };
+
+  // ---------- helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const normalize = (s) => s.toLowerCase().replace(/\s+/g, "");
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  const flakes = (n) => "❄".repeat(n) + '<span class="dim">' + "❄".repeat(5 - n) + "</span>";
+
+  // fixed pseudo-random door order, same for everyone
+  const order = PUZZLES.map((p) => p.day);
+  let seed = 2412;
+  for (let i = order.length - 1; i > 0; i--) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    const j = seed % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+
+  // ---------- calendar ----------
+  function renderCalendar() {
+    const cal = $("calendar");
+    cal.innerHTML = "";
+    for (const day of order) {
+      const unlocked = isUnlocked(day);
+      const opened = state.opened.includes(day);
+      const solved = state.solved.includes(day);
+      const door = document.createElement(unlocked ? "a" : "div");
+      door.className = "door" + (unlocked ? " unlocked" : " locked") + (opened ? " opened" : "") + (solved ? " solved" : "");
+      door.style.setProperty("--tilt", ((day * 37) % 7) - 3 + "deg");
+      if (unlocked) door.href = "#day-" + day;
+      door.setAttribute("aria-label", `Day ${day}` + (unlocked ? (solved ? ", solved" : "") : ", locked"));
+      door.innerHTML = `<span class="num">${day}</span>` +
+        (solved ? '<span class="badge">★</span>' : "") +
+        (!unlocked ? '<span class="lock">🔒</span>' : "");
+      cal.appendChild(door);
+    }
+    $("star-count").textContent = state.solved.length;
+  }
+
+  // ---------- puzzle view ----------
+  let current = null;
+
+  function showPuzzle(day) {
+    const p = PUZZLES.find((x) => x.day === day);
+    if (!p || !isUnlocked(day)) {
+      location.hash = "";
+      return;
+    }
+    current = p;
+    if (!state.opened.includes(day)) {
+      state.opened.push(day);
+      save();
+    }
+    $("calendar").hidden = true;
+    $("puzzle").hidden = false;
+    $("puzzle-title").textContent = `Day ${day}: ${p.title}`;
+    $("puzzle-meta").innerHTML = `Difficulty: ${flakes(p.difficulty)}`;
+    $("puzzle-body").innerHTML = p.body;
+    $("puzzle-hint").textContent = p.hint;
+    document.querySelector(".hint").open = false;
+    $("answer").value = "";
+    setSolvedUi(state.solved.includes(day));
+
+    const prev = $("prev");
+    const next = $("next");
+    prev.hidden = day <= 1;
+    prev.href = "#day-" + (day - 1);
+    next.hidden = day >= 24 || !isUnlocked(day + 1);
+    next.href = "#day-" + (day + 1);
+    window.scrollTo(0, 0);
+  }
+
+  function setSolvedUi(solved) {
+    const fb = $("feedback");
+    $("puzzle").classList.toggle("is-solved", solved);
+    if (solved) {
+      fb.className = "feedback ok";
+      fb.textContent = "★ Solved! You earned a star for this day.";
+    } else {
+      fb.className = "feedback";
+      fb.textContent = "";
+    }
+  }
+
+  $("answer-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!current) return;
+    const guess = normalize($("answer").value);
+    if (!guess) return;
+    const fb = $("feedback");
+    const hash = await sha256(`${SALT}:${current.day}:${guess}`);
+    if (hash === current.hash) {
+      if (!state.solved.includes(current.day)) {
+        state.solved.push(current.day);
+        save();
+      }
+      setSolvedUi(true);
+      celebrate();
+    } else {
+      fb.className = "feedback bad";
+      fb.textContent = `"${$("answer").value.trim()}" is not right. Try again!`;
+    }
+  });
+
+  function celebrate() {
+    const box = document.createElement("div");
+    box.className = "burst";
+    for (let i = 0; i < 24; i++) {
+      const s = document.createElement("span");
+      s.textContent = "★";
+      s.style.setProperty("--a", i * 15 + "deg");
+      s.style.setProperty("--d", 80 + Math.random() * 80 + "px");
+      box.appendChild(s);
+    }
+    $("answer-form").appendChild(box);
+    setTimeout(() => box.remove(), 1200);
+  }
+
+  $("reset").addEventListener("click", () => {
+    if (!window.confirm("Really forget all opened doors and stars?")) return;
+    state.opened = [];
+    state.solved = [];
+    save();
+    route();
+  });
+
+  // ---------- routing ----------
+  function route() {
+    const m = location.hash.match(/^#day-(\d+)$/);
+    if (m) {
+      showPuzzle(Number(m[1]));
+    } else {
+      current = null;
+      $("puzzle").hidden = true;
+      $("calendar").hidden = false;
+      renderCalendar();
+    }
+  }
+  window.addEventListener("hashchange", route);
+  route();
+
+  // ---------- snow ----------
+  const snow = document.querySelector(".snow");
+  for (let i = 0; i < 40; i++) {
+    const f = document.createElement("i");
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.animationDuration = 8 + Math.random() * 12 + "s";
+    f.style.animationDelay = -Math.random() * 20 + "s";
+    f.style.opacity = 0.3 + Math.random() * 0.6;
+    f.style.fontSize = 8 + Math.random() * 10 + "px";
+    f.textContent = "❄";
+    snow.appendChild(f);
+  }
+})();

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Matt-vent of Code</title>
+  <meta name="description" content="24 small logic and programming puzzles, one behind every door.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <header>
+    <h1><a href="#">Matt-vent of Code</a></h1>
+    <p class="tagline">24 doors. 24 puzzles. Getting harder every day.</p>
+    <p class="stats"><span id="star-count">0</span>/24 <span class="star">★</span></p>
+  </header>
+
+  <main>
+    <section id="calendar" class="calendar" aria-label="Advent calendar"></section>
+
+    <section id="puzzle" class="puzzle" hidden>
+      <a class="back" href="#">← Back to the calendar</a>
+      <article>
+        <h2 id="puzzle-title"></h2>
+        <p class="meta" id="puzzle-meta"></p>
+        <div id="puzzle-body" class="body"></div>
+        <details class="hint">
+          <summary>Need a hint?</summary>
+          <p id="puzzle-hint"></p>
+        </details>
+        <form id="answer-form" autocomplete="off">
+          <label for="answer">Your answer</label>
+          <div class="answer-row">
+            <input id="answer" name="answer" type="text" spellcheck="false" required>
+            <button type="submit">Submit</button>
+          </div>
+          <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+        </form>
+        <nav class="pager">
+          <a id="prev" href="#">← Previous day</a>
+          <a id="next" href="#">Next day →</a>
+        </nav>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <p>Progress is stored in your browser only. Answers are case-insensitive and spaces are ignored.</p>
+    <p><button id="reset" class="link">Reset my progress</button></p>
+  </footer>
+
+  <script src="puzzles.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
