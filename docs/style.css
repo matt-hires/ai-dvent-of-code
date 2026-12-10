@@ -264,3 +264,4 @@ button.ps-code { width: 100%; text-align: left; background: #07121d; border: 1px
 .ps-tools { display: flex; gap: 0.15rem; flex-shrink: 0; }
 .ps-tool { padding: 0.1rem 0.4rem; font-size: 0.85rem; background: var(--door); color: var(--text); font-weight: 400; }
 .ps-out { min-height: 2.4rem; margin-top: 0.6rem; }
+.lo-reg { align-self: center; font-family: var(--mono); color: var(--muted); padding-left: 0.6rem; white-space: nowrap; }

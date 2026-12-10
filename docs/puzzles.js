@@ -19,11 +19,11 @@ window.MVOC_PUZZLES = [
  },
  {
   "day": 3,
-  "title": "How Many Cookies?",
+  "title": "git bisect",
   "difficulty": 1,
-  "interactive": "higherlower",
-  "body": "<p>Elf Pip baked a huge batch of cookies and challenges you to guess how many there are: somewhere\nbetween 1 and 1000. After every guess Pip tells you whether the real number is higher or lower.</p>\n<p>You have <b>10</b> guesses. Then Pip bakes a new batch.</p>\n<div class=\"interactive\" data-kind=\"higherlower\" data-max=\"1000\" data-tries=\"10\"></div>",
-  "hint": "Always guess the middle of the range that is still possible. Every guess halves it, and 2^10 = 1024."
+  "interactive": "bisect",
+  "body": "<p>Disaster in the toy factory: the build of the toy-control software is red. Commit 1 was still fine,\nand the latest commit 1000 is broken. Somewhere in between, one commit broke it, and every commit\nafter it stays broken.</p>\n<p>You may build and test <b>10</b> commits. Then name the <b>first bad commit</b> with\n<code>git blame</code>. You get one shot; if you're wrong, someone pushes a fresh batch of broken\ncommits and you start over.</p>\n<div class=\"interactive\" data-kind=\"bisect\" data-max=\"1000\" data-tries=\"10\"></div>",
+  "hint": "Always test the commit in the middle of the range that is still possible. Every test halves it, and 2^10 = 1024."
  },
  {
   "day": 4,
@@ -46,7 +46,7 @@ window.MVOC_PUZZLES = [
   "title": "Cocoa Pipes",
   "difficulty": 2,
   "interactive": "pipes",
-  "body": "<p>The small cocoa pipeline in the kitchen fell apart. Click a pipe segment to rotate it by 90&deg;.\nGet the cocoa flowing from the tap (<b>☕</b>) through <b>every</b> segment, with no open pipe ends.\nSegments the cocoa already reaches are highlighted.</p>\n<div class=\"interactive\" data-kind=\"pipes\" data-n=\"4\"></div>",
+  "body": "<p>The small cocoa pipeline in the kitchen fell apart. Click a pipe segment to rotate it by 90&deg;.\nGet the cocoa flowing from the tap (<b>☕</b>) through <b>every</b> segment, with no open pipe ends.\nSegments the cocoa already reaches are highlighted. (Think of it as a spanning tree that needs\nevery edge to match up.)</p>\n<div class=\"interactive\" data-kind=\"pipes\" data-n=\"4\"></div>",
   "hint": "Start in the corners: a segment there can only point inwards."
  },
  {
@@ -91,18 +91,18 @@ window.MVOC_PUZZLES = [
  },
  {
   "day": 12,
-  "title": "The Fake Present",
+  "title": "The Flaky Server",
   "difficulty": 3,
   "interactive": "scale",
-  "body": "<p>Twelve presents look exactly the same, but one of them is a fake: it is either a bit\n<b>heavier</b> or a bit <b>lighter</b> than the others. Nobody knows which.</p>\n<p>You may use the old balance scale <b>three times</b>. Click a present to put it on the left pan,\nclick again for the right pan, once more to take it off. Then name the fake and say whether it is\nheavier or lighter. Every player's fake is different, and a wrong accusation makes the elves\nreshuffle the presents.</p>\n<div class=\"interactive\" data-kind=\"scale\"></div>",
-  "hint": "Start with four presents on each side. Whatever the scale says, you can then narrow it down to at most three candidates, and you still know whether the fake must be heavier or lighter for some of them."
+  "body": "<p>Twelve servers handle the wish-list API. One of them is misconfigured and answers a little\n<b>slower</b> or a little <b>faster</b> than the others (it skips the cache, or it skips the\nvalidation, nobody knows). Monitoring is down.</p>\n<p>You can run <b>three</b> load tests. In each one you send traffic to a left and a right group of\nservers and compare the total response time of both groups. Click a server once for the left\ngroup, again for the right group, once more to take it out. Then name the odd server and whether\nit's slower or faster. A wrong guess and ops redeploys everything with a new broken server.</p>\n<div class=\"interactive\" data-kind=\"scale\" data-item=\"srv-\" data-cmp=\"is slower\" data-hl=\"is slower|is faster\"></div>",
+  "hint": "Put four servers in each group. Whatever the result, you can narrow it down to three candidates and still know for some of them whether they would have to be slower or faster."
  },
  {
   "day": 13,
-  "title": "The Big Gift Shelf",
+  "title": "Disk Defragmenter",
   "difficulty": 4,
   "interactive": "slide",
-  "body": "<p>The big shelf in the warehouse has 15 presents and one free spot. Slide them back into order,\n<b>1 to 15</b> row by row, with the free spot in the bottom right corner.</p>\n<div class=\"interactive\" data-kind=\"slide\" data-n=\"4\"></div>",
+  "body": "<p>Santa's old file server still runs a spinning hard disk, and the gift database is badly fragmented.\nThe disk has 15 blocks and one free sector. Click a block next to the free sector to move it there.\nDefragment the disk: blocks <b>1 to 15</b> in order, row by row, with the free sector at the end.</p>\n<div class=\"interactive\" data-kind=\"slide\" data-n=\"4\"></div>",
   "hint": "Solve the top row, then the second row. Then solve the remaining 2&times;4 block column by column from the left."
  },
  {
@@ -123,59 +123,59 @@ window.MVOC_PUZZLES = [
  },
  {
   "day": 16,
-  "title": "The Coal Field",
+  "title": "Bug Hunt",
   "difficulty": 4,
   "interactive": "mines",
-  "body": "<p>Behind the stables there is a much bigger field: 12&times;10 tiles with <b>20</b> lumps of coal.\nSame rules as on day 14.</p>\n<div class=\"interactive\" data-kind=\"mines\" data-w=\"12\" data-h=\"10\" data-m=\"20\"></div>",
-  "hint": "Look at pairs of neighbouring numbers along an edge (like 1-2-1 or 1-1). The difference between their neighbourhoods often tells you exactly where the coal is."
+  "body": "<p>The legacy codebase of the gift-routing service is a 12&times;10 grid of modules, and <b>20</b> of them\ncontain a nasty bug 🐛. Code-review every bug-free module without opening a buggy one. A reviewed\nmodule shows how many of its eight neighbouring modules contain bugs.</p>\n<p>Left-click to review, right-click (or <i>Flag mode</i>) to mark a bug. Your first module is always\nclean. Open a buggy module and production goes down: the codebase is regenerated.</p>\n<div class=\"interactive\" data-kind=\"mines\" data-w=\"12\" data-h=\"10\" data-m=\"20\" data-icon=\"🐛\" data-name=\"Bugs\" data-boom=\"Production is down! The codebase was regenerated. Try again.\"></div>",
+  "hint": "Look at pairs of neighbouring numbers along an edge (like 1-2-1 or 1-1). The difference between their neighbourhoods often tells you exactly where the bugs are."
  },
  {
   "day": 17,
-  "title": "Frozen Pipes",
+  "title": "Data Pipeline",
   "difficulty": 4,
   "interactive": "pipes",
-  "body": "<p>The hot cocoa pipeline froze overnight and the elves took it apart. Click a pipe segment to\nrotate it by 90&deg;. Get the cocoa flowing from the tap (<b>☕</b>) through <b>every</b> segment,\nwith no open pipe ends anywhere. Segments that cocoa already reaches are highlighted.</p>\n<p>Every player's pipeline is different.</p>\n<div class=\"interactive\" data-kind=\"pipes\"></div>",
+  "body": "<p>The ETL pipeline that moves wish lists from the database (<b>☕</b> marks the source) to the\nworkshop crashed, and somebody rotated all the connectors in the diagram. Click a segment to rotate it\nby 90&deg;. Get the data flowing through <b>every</b> segment with no open ends (no data leaks!).\nSegments that already receive data are highlighted.</p>\n<div class=\"interactive\" data-kind=\"pipes\"></div>",
   "hint": "Start at the edges and corners: a segment there can only point in a few directions without leaking out of the grid. Straight pieces next to a border have exactly one valid orientation."
  },
  {
   "day": 18,
-  "title": "The Ornament Lock",
+  "title": "Commit Hash Collision",
   "difficulty": 4,
   "interactive": "mastermind",
-  "body": "<p>The door to the gift vault is secured with an ornament lock: four slots, each holding one of six\ncoloured baubles. Colours may repeat. Every player's lock has its own secret combination.</p>\n<p>Click a slot to cycle through the colours, then try the combination. The lock answers with\n<b>★</b> for every bauble that has the right colour in the right slot, and <b>☆</b> for every\nfurther bauble whose colour appears in the combination but in another slot. The symbols are sorted,\nso they don't tell you which slot they belong to.</p>\n<p>After <b>10</b> wrong attempts the lock jams and the elves set a new combination.</p>\n<div class=\"interactive\" data-kind=\"mastermind\"></div>",
-  "hint": "Start with guesses that use only one or two colours, e.g. two reds and two greens, to find out which colours are in the code at all."
+  "body": "<p>The release tag of Santa's sleigh firmware points to a commit, but the hash got truncated to four\nhex characters and nobody remembers it. The characters are <code>a</code> to <code>f</code>, and\ncharacters may repeat.</p>\n<p>Click a slot to cycle through the characters, then try the hash. You get <b>★</b> for every\ncharacter in the right position, and <b>☆</b> for every further character that is in the hash but in\nanother position. After <b>10</b> wrong attempts the repository gets force-pushed and the hash changes.</p>\n<div class=\"interactive\" data-kind=\"mastermind\" data-symbols=\"a b c d e f\"></div>",
+  "hint": "Start with hashes made of only one or two characters, e.g. aabb, to find out which characters are in it at all."
  },
  {
   "day": 19,
-  "title": "Carol Concert",
+  "title": "Konami Code",
   "difficulty": 4,
   "interactive": "simon",
-  "body": "<p>The big Christmas carol concert! The bells play faster now, and the melody grows to <b>10</b>\nnotes. One wrong bell, and the choir writes a new melody.</p>\n<div class=\"interactive\" data-kind=\"simon\" data-len=\"10\" data-speed=\"450\"></div>",
-  "hint": "Group the notes in chunks of three or four, like a phone number."
+  "body": "<p>The elves hid a cheat code in the workshop's game console. The console plays an input sequence,\none more input every round. Repeat it with the buttons. Make it to <b>10</b> inputs. One wrong\ninput and the console generates a new cheat code.</p>\n<div class=\"interactive\" data-kind=\"simon\" data-len=\"10\" data-speed=\"450\" data-symbols=\"⬆️ ⬇️ ⬅️ ➡️\"></div>",
+  "hint": "Say the directions out loud as they play, and group them in chunks of three or four."
  },
  {
   "day": 20,
-  "title": "Tangled Fairy Lights",
+  "title": "Bit Flipper",
   "difficulty": 4,
   "interactive": "lightsout",
-  "body": "<p>The fairy lights on the big window are wired in a 5&times;5 grid, and the wiring is a mess:\npressing a bulb toggles <b>that bulb and its direct neighbours</b> above, below, left and right\n(on becomes off, off becomes on).</p>\n<p>Turn <b>all</b> lights off. Your board is scrambled just for you. <i>Reset</i> brings back\nyour original board.</p>\n<div class=\"interactive\" data-kind=\"lightsout\"></div>",
-  "hint": "Light chasing: press every bulb in row 2 that sits below a lit bulb in row 1, then do the same for rows 3, 4 and 5. Only the bottom row stays lit. Which top-row presses fix a given bottom-row pattern is something you can work out once and then reuse."
+  "body": "<p>The reindeer stable's controller has five 5-bit registers <code>r0</code> to <code>r4</code>, shown as a grid of\nbits. A cosmic ray hit the firmware: flipping a bit now also flips its direct neighbours above,\nbelow, left and right (it XORs a plus-shaped mask onto the registers).</p>\n<p><b>Clear all registers to 0.</b> <i>Reset</i> brings back your original state. Every player's\ncontroller starts in a different state.</p>\n<div class=\"interactive\" data-kind=\"lightsout\" data-bits=\"1\"></div>",
+  "hint": "Light chasing: flip every bit in r1 below a set bit in r0, then do the same for r2, r3 and r4. Only r4 stays non-zero. Which flips in r0 fix a given r4 value is something you can work out once and reuse."
  },
  {
   "day": 21,
-  "title": "The Quality Inspector",
+  "title": "API Validator",
   "difficulty": 5,
   "interactive": "rule",
-  "body": "<p>Inspector Elf checks the serial numbers (1 to 999) of all toys leaving the workshop. Some\nnumbers pass, others are rejected, according to a <b>secret rule</b>. Every player's inspector uses\na different rule. It is either one simple property (divisibility, a digit, size, ...) or two of them that must <b>both</b> hold.</p>\n<p>You may show the inspector up to <b>15</b> serial numbers of your choice. Then you get eight new\nnumbers and must predict for each one whether it passes. All eight must be right. If not, the\ninspector is replaced by a new one with a new rule.</p>\n<div class=\"interactive\" data-kind=\"rule\"></div>",
-  "hint": "Test numbers that differ in only one property at a time, e.g. 120 and 121, or 300 and 700. Look at both the numbers that pass and the ones that fail."
+  "body": "<p>The new wish-list API rejects some gift IDs (1 to 999) with <code>400 Bad Request</code>, and the\ndocumentation is, of course, missing. The validation rule is either one simple property\n(divisibility, a digit, size, ...) or two of them that must <b>both</b> hold. Every player's API is\ndeployed with a different rule.</p>\n<p>Send up to <b>15</b> requests with IDs of your choice (✓ = 200 OK, ✗ = 400). Then predict for eight new\nIDs whether they are accepted. All eight must be right, otherwise a new version with a new rule is deployed.</p>\n<div class=\"interactive\" data-kind=\"rule\" data-test=\"Send request\" data-win=\"All predictions correct. You wrote the missing docs!\" data-reset=\"A new API version with a new rule was deployed!\"></div>",
+  "hint": "Test IDs that differ in only one property at a time, e.g. 120 and 121, or 300 and 700. Look at both accepted and rejected IDs."
  },
  {
   "day": 22,
-  "title": "The Elf Encoder",
+  "title": "Reverse the Hash",
   "difficulty": 5,
   "interactive": "blackbox",
-  "body": "<p>The elves encrypt the four-digit PIN codes of the toy safes with a little machine. You can feed it\nany four-digit number and it shows the encoded result, but it only has power for <b>5</b> runs.\nIt refuses to encode the target number itself.</p>\n<p>The machine works digit by digit and does the same simple thing to every number, but every\nplayer's machine is configured differently.</p>\n<p><b>What does your machine output for the target number shown below?</b> You get 3 guesses.\nAfter that, or when the power runs out without a correct answer, the elves rewire the machine.</p>\n<div class=\"interactive\" data-kind=\"blackbox\"></div>",
-  "hint": "Feed it very simple numbers first, like 0000 and 1000. Check whether the digits stay in place and what happens to a single digit."
+  "body": "<p>The elves \"hash\" the four-digit PIN codes of the toy safes with a homemade function. It works digit\nby digit, and it might also shuffle the digit positions. You can call the function <b>5</b> times on\ninputs of your choice; it refuses to hash the target PIN itself. Every player's function uses\ndifferent parameters.</p>\n<p><b>What does the function return for the target PIN?</b> You get 3 guesses. After that the elves\nchange the parameters.</p>\n<div class=\"interactive\" data-kind=\"blackbox\"></div>",
+  "hint": "Call it with very simple inputs first, like 0000 and 1000. Check whether the digits stay in place and what happens to a single digit."
  },
  {
   "day": 23,

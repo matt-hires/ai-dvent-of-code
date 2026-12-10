@@ -40,11 +40,14 @@ jams and gets a new combination.</p>
 """, "Try a single colour in all three slots first. The number of stars tells you how often that colour appears.",
      slots=3, colors=4, tries=8)
 
-door(3, "How Many Cookies?", 1, "higherlower", """
-<p>Elf Pip baked a huge batch of cookies and challenges you to guess how many there are: somewhere
-between 1 and 1000. After every guess Pip tells you whether the real number is higher or lower.</p>
-<p>You have <b>10</b> guesses. Then Pip bakes a new batch.</p>
-""", "Always guess the middle of the range that is still possible. Every guess halves it, and 2^10 = 1024.",
+door(3, "git bisect", 1, "bisect", """
+<p>Disaster in the toy factory: the build of the toy-control software is red. Commit 1 was still fine,
+and the latest commit 1000 is broken. Somewhere in between, one commit broke it, and every commit
+after it stays broken.</p>
+<p>You may build and test <b>10</b> commits. Then name the <b>first bad commit</b> with
+<code>git blame</code>. You get one shot; if you're wrong, someone pushes a fresh batch of broken
+commits and you start over.</p>
+""", "Always test the commit in the middle of the range that is still possible. Every test halves it, and 2^10 = 1024.",
      max=1000, tries=10)
 
 door(4, "Snowed In", 1, "fogmaze", """
@@ -66,7 +69,8 @@ elves reshuffle the presents.</p>
 door(6, "Cocoa Pipes", 2, "pipes", """
 <p>The small cocoa pipeline in the kitchen fell apart. Click a pipe segment to rotate it by 90&deg;.
 Get the cocoa flowing from the tap (<b>☕</b>) through <b>every</b> segment, with no open pipe ends.
-Segments the cocoa already reaches are highlighted.</p>
+Segments the cocoa already reaches are highlighted. (Think of it as a spanning tree that needs
+every edge to match up.)</p>
 """, "Start in the corners: a segment there can only point inwards.",
      n=4)
 
@@ -110,9 +114,10 @@ program, use <b>↑ ↓</b> (or drag and drop) to reorder and <b>✕</b> to put 
 must print exactly the goal value. Every player's fragments contain different numbers.</p>
 """, "Variables must be set before they are used, and the print belongs after the loop has finished.")
 
-door(13, "The Big Gift Shelf", 4, "slide", """
-<p>The big shelf in the warehouse has 15 presents and one free spot. Slide them back into order,
-<b>1 to 15</b> row by row, with the free spot in the bottom right corner.</p>
+door(13, "Disk Defragmenter", 4, "slide", """
+<p>Santa's old file server still runs a spinning hard disk, and the gift database is badly fragmented.
+The disk has 15 blocks and one free sector. Click a block next to the free sector to move it there.
+Defragment the disk: blocks <b>1 to 15</b> in order, row by row, with the free sector at the end.</p>
 """, "Solve the top row, then the second row. Then solve the remaining 2&times;4 block column by column from the left.",
      n=4)
 
@@ -125,17 +130,21 @@ safe. Digging up coal refills the field.</p>
 """, "A 1 next to exactly one hidden tile means that tile is coal. A number whose coal is all flagged means the rest of its neighbours are safe.",
      w=8, h=8, m=10)
 
-door(16, "The Coal Field", 4, "mines", """
-<p>Behind the stables there is a much bigger field: 12&times;10 tiles with <b>20</b> lumps of coal.
-Same rules as on day 14.</p>
-""", "Look at pairs of neighbouring numbers along an edge (like 1-2-1 or 1-1). The difference between their neighbourhoods often tells you exactly where the coal is.",
-     w=12, h=10, m=20)
+door(16, "Bug Hunt", 4, "mines", """
+<p>The legacy codebase of the gift-routing service is a 12&times;10 grid of modules, and <b>20</b> of them
+contain a nasty bug 🐛. Code-review every bug-free module without opening a buggy one. A reviewed
+module shows how many of its eight neighbouring modules contain bugs.</p>
+<p>Left-click to review, right-click (or <i>Flag mode</i>) to mark a bug. Your first module is always
+clean. Open a buggy module and production goes down: the codebase is regenerated.</p>
+""", "Look at pairs of neighbouring numbers along an edge (like 1-2-1 or 1-1). The difference between their neighbourhoods often tells you exactly where the bugs are.",
+     w=12, h=10, m=20, icon="🐛", name="Bugs", boom="Production is down! The codebase was regenerated. Try again.")
 
-door(19, "Carol Concert", 4, "simon", """
-<p>The big Christmas carol concert! The bells play faster now, and the melody grows to <b>10</b>
-notes. One wrong bell, and the choir writes a new melody.</p>
-""", "Group the notes in chunks of three or four, like a phone number.",
-     len=10, speed=450)
+door(19, "Konami Code", 4, "simon", """
+<p>The elves hid a cheat code in the workshop's game console. The console plays an input sequence,
+one more input every round. Repeat it with the buttons. Make it to <b>10</b> inputs. One wrong
+input and the console generates a new cheat code.</p>
+""", "Say the directions out loud as they play, and group them in chunks of three or four.",
+     len=10, speed=450, symbols="⬆️ ⬇️ ⬅️ ➡️")
 
 door(23, "Elf Payroll", 5, "parsons", """
 <p>The script that computes how many elves are needed to hand out the gifts is in pieces again, and
@@ -152,15 +161,16 @@ knows. You have <b>10</b> runs, then the elves scramble everything with a new se
 def raw(day, title, difficulty, kind, body, hint):
     PUZZLES.append(dict(day=day, title=title, difficulty=difficulty, interactive=kind, body=body.strip(), hint=hint))
 
-raw(12, 'The Fake Present', 3, 'scale', """
-<p>Twelve presents look exactly the same, but one of them is a fake: it is either a bit
-<b>heavier</b> or a bit <b>lighter</b> than the others. Nobody knows which.</p>
-<p>You may use the old balance scale <b>three times</b>. Click a present to put it on the left pan,
-click again for the right pan, once more to take it off. Then name the fake and say whether it is
-heavier or lighter. Every player's fake is different, and a wrong accusation makes the elves
-reshuffle the presents.</p>
-<div class="interactive" data-kind="scale"></div>
-""", 'Start with four presents on each side. Whatever the scale says, you can then narrow it down to at most three candidates, and you still know whether the fake must be heavier or lighter for some of them.')
+door(12, "The Flaky Server", 3, "scale", """
+<p>Twelve servers handle the wish-list API. One of them is misconfigured and answers a little
+<b>slower</b> or a little <b>faster</b> than the others (it skips the cache, or it skips the
+validation, nobody knows). Monitoring is down.</p>
+<p>You can run <b>three</b> load tests. In each one you send traffic to a left and a right group of
+servers and compare the total response time of both groups. Click a server once for the left
+group, again for the right group, once more to take it out. Then name the odd server and whether
+it's slower or faster. A wrong guess and ops redeploys everything with a new broken server.</p>
+""", "Put four servers in each group. Whatever the result, you can narrow it down to three candidates and still know for some of them whether they would have to be slower or faster.",
+     item="srv-", cmp="is slower", hl="is slower|is faster")
 
 raw(15, 'Lost in the Blizzard', 3, 'fogmaze', """
 <p>A blizzard hit the workshop yard and you can barely see your own boots. You (<b>🧝</b>) can only
@@ -169,54 +179,50 @@ see the tiles right next to you. Somewhere in this maze is the warm workshop doo
 <div class="interactive" data-kind="fogmaze" data-size="small"></div>
 """, 'Keep one hand on the wall: if you always follow the wall on your right side, you will eventually reach the door in a maze like this.')
 
-raw(17, 'Frozen Pipes', 4, 'pipes', """
-<p>The hot cocoa pipeline froze overnight and the elves took it apart. Click a pipe segment to
-rotate it by 90&deg;. Get the cocoa flowing from the tap (<b>☕</b>) through <b>every</b> segment,
-with no open pipe ends anywhere. Segments that cocoa already reaches are highlighted.</p>
-<p>Every player's pipeline is different.</p>
-<div class="interactive" data-kind="pipes"></div>
-""", 'Start at the edges and corners: a segment there can only point in a few directions without leaking out of the grid. Straight pieces next to a border have exactly one valid orientation.')
+door(17, "Data Pipeline", 4, "pipes", """
+<p>The ETL pipeline that moves wish lists from the database (<b>☕</b> marks the source) to the
+workshop crashed, and somebody rotated all the connectors in the diagram. Click a segment to rotate it
+by 90&deg;. Get the data flowing through <b>every</b> segment with no open ends (no data leaks!).
+Segments that already receive data are highlighted.</p>
+""", "Start at the edges and corners: a segment there can only point in a few directions without leaking out of the grid. Straight pieces next to a border have exactly one valid orientation.")
 
-raw(18, 'The Ornament Lock', 4, 'mastermind', """
-<p>The door to the gift vault is secured with an ornament lock: four slots, each holding one of six
-coloured baubles. Colours may repeat. Every player's lock has its own secret combination.</p>
-<p>Click a slot to cycle through the colours, then try the combination. The lock answers with
-<b>★</b> for every bauble that has the right colour in the right slot, and <b>☆</b> for every
-further bauble whose colour appears in the combination but in another slot. The symbols are sorted,
-so they don't tell you which slot they belong to.</p>
-<p>After <b>10</b> wrong attempts the lock jams and the elves set a new combination.</p>
-<div class="interactive" data-kind="mastermind"></div>
-""", 'Start with guesses that use only one or two colours, e.g. two reds and two greens, to find out which colours are in the code at all.')
+door(18, "Commit Hash Collision", 4, "mastermind", """
+<p>The release tag of Santa's sleigh firmware points to a commit, but the hash got truncated to four
+hex characters and nobody remembers it. The characters are <code>a</code> to <code>f</code>, and
+characters may repeat.</p>
+<p>Click a slot to cycle through the characters, then try the hash. You get <b>★</b> for every
+character in the right position, and <b>☆</b> for every further character that is in the hash but in
+another position. After <b>10</b> wrong attempts the repository gets force-pushed and the hash changes.</p>
+""", "Start with hashes made of only one or two characters, e.g. aabb, to find out which characters are in it at all.",
+     symbols="a b c d e f")
 
-raw(20, 'Tangled Fairy Lights', 4, 'lightsout', """
-<p>The fairy lights on the big window are wired in a 5&times;5 grid, and the wiring is a mess:
-pressing a bulb toggles <b>that bulb and its direct neighbours</b> above, below, left and right
-(on becomes off, off becomes on).</p>
-<p>Turn <b>all</b> lights off. Your board is scrambled just for you. <i>Reset</i> brings back
-your original board.</p>
-<div class="interactive" data-kind="lightsout"></div>
-""", 'Light chasing: press every bulb in row 2 that sits below a lit bulb in row 1, then do the same for rows 3, 4 and 5. Only the bottom row stays lit. Which top-row presses fix a given bottom-row pattern is something you can work out once and then reuse.')
+door(20, "Bit Flipper", 4, "lightsout", """
+<p>The reindeer stable's controller has five 5-bit registers <code>r0</code> to <code>r4</code>, shown as a grid of
+bits. A cosmic ray hit the firmware: flipping a bit now also flips its direct neighbours above,
+below, left and right (it XORs a plus-shaped mask onto the registers).</p>
+<p><b>Clear all registers to 0.</b> <i>Reset</i> brings back your original state. Every player's
+controller starts in a different state.</p>
+""", "Light chasing: flip every bit in r1 below a set bit in r0, then do the same for r2, r3 and r4. Only r4 stays non-zero. Which flips in r0 fix a given r4 value is something you can work out once and reuse.",
+     bits=1)
 
-raw(21, 'The Quality Inspector', 5, 'rule', """
-<p>Inspector Elf checks the serial numbers (1 to 999) of all toys leaving the workshop. Some
-numbers pass, others are rejected, according to a <b>secret rule</b>. Every player's inspector uses
-a different rule. It is either one simple property (divisibility, a digit, size, ...) or two of them that must <b>both</b> hold.</p>
-<p>You may show the inspector up to <b>15</b> serial numbers of your choice. Then you get eight new
-numbers and must predict for each one whether it passes. All eight must be right. If not, the
-inspector is replaced by a new one with a new rule.</p>
-<div class="interactive" data-kind="rule"></div>
-""", 'Test numbers that differ in only one property at a time, e.g. 120 and 121, or 300 and 700. Look at both the numbers that pass and the ones that fail.')
+door(21, "API Validator", 5, "rule", """
+<p>The new wish-list API rejects some gift IDs (1 to 999) with <code>400 Bad Request</code>, and the
+documentation is, of course, missing. The validation rule is either one simple property
+(divisibility, a digit, size, ...) or two of them that must <b>both</b> hold. Every player's API is
+deployed with a different rule.</p>
+<p>Send up to <b>15</b> requests with IDs of your choice (✓ = 200 OK, ✗ = 400). Then predict for eight new
+IDs whether they are accepted. All eight must be right, otherwise a new version with a new rule is deployed.</p>
+""", "Test IDs that differ in only one property at a time, e.g. 120 and 121, or 300 and 700. Look at both accepted and rejected IDs.",
+     test="Send request", win="All predictions correct. You wrote the missing docs!", reset="A new API version with a new rule was deployed!")
 
-raw(22, 'The Elf Encoder', 5, 'blackbox', """
-<p>The elves encrypt the four-digit PIN codes of the toy safes with a little machine. You can feed it
-any four-digit number and it shows the encoded result, but it only has power for <b>5</b> runs.
-It refuses to encode the target number itself.</p>
-<p>The machine works digit by digit and does the same simple thing to every number, but every
-player's machine is configured differently.</p>
-<p><b>What does your machine output for the target number shown below?</b> You get 3 guesses.
-After that, or when the power runs out without a correct answer, the elves rewire the machine.</p>
-<div class="interactive" data-kind="blackbox"></div>
-""", 'Feed it very simple numbers first, like 0000 and 1000. Check whether the digits stay in place and what happens to a single digit.')
+door(22, "Reverse the Hash", 5, "blackbox", """
+<p>The elves "hash" the four-digit PIN codes of the toy safes with a homemade function. It works digit
+by digit, and it might also shuffle the digit positions. You can call the function <b>5</b> times on
+inputs of your choice; it refuses to hash the target PIN itself. Every player's function uses
+different parameters.</p>
+<p><b>What does the function return for the target PIN?</b> You get 3 guesses. After that the elves
+change the parameters.</p>
+""", "Call it with very simple inputs first, like 0000 and 1000. Check whether the digits stay in place and what happens to a single digit.")
 
 raw(24, 'Christmas Eve Blizzard', 5, 'fogmaze', """
 <p>It's Christmas Eve and the worst blizzard of the century hits the North Pole. Three presents

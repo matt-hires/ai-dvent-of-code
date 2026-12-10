@@ -292,7 +292,7 @@
   const GAMES = {
     // ----- Day 18: Mastermind with ornaments -----
     mastermind(mount, day) {
-      const COLORS = ["🔴", "🟢", "🔵", "🟡", "🟣", "⚪"].slice(0, num(mount, "colors", 6));
+      const COLORS = opt(mount, "symbols", "🔴 🟢 🔵 🟡 🟣 ⚪").split(" ").slice(0, num(mount, "colors", 6));
       const MAX = num(mount, "tries", 10);
       const S = num(mount, "slots", 4);
       const gs = gameState(day);
@@ -378,7 +378,9 @@
       if (!gs.board) { gs.board = initial(); gs.moves = 0; }
       mount.innerHTML = "";
       const grid = el("div", "lo-grid");
-      grid.style.gridTemplateColumns = `repeat(${N}, 3rem)`;
+      const BITS = opt(mount, "bits", "") !== "";
+      grid.style.gridTemplateColumns = `repeat(${N}, 3rem)` + (BITS ? " auto" : "");
+      const regs = [];
       const info = el("p", "mm-info");
       const reset = el("button", "secondary", "Reset");
       reset.type = "button";
@@ -386,7 +388,7 @@
       for (let i = 0; i < N * N; i++) {
         const b = el("button", "lo-cell");
         b.type = "button";
-        b.setAttribute("aria-label", `Bulb row ${Math.floor(i / N) + 1}, column ${(i % N) + 1}`);
+        b.setAttribute("aria-label", `${BITS ? "Bit" : "Bulb"} row ${Math.floor(i / N) + 1}, column ${(i % N) + 1}`);
         b.addEventListener("click", () => {
           if (solvedNow(day)) return;
           press(gs.board, Math.floor(i / N), i % N);
@@ -395,6 +397,7 @@
           save(); draw();
         });
         cells.push(b); grid.appendChild(b);
+        if (BITS && i % N === N - 1) { const r = el("span", "lo-reg"); regs.push(r); grid.appendChild(r); }
       }
       reset.addEventListener("click", () => {
         if (solvedNow(day)) return;
@@ -407,7 +410,13 @@
           b.setAttribute("aria-pressed", String(Boolean(gs.board[i])));
         });
         const lit = gs.board.reduce((a, b) => a + b, 0);
-        info.textContent = solvedNow(day) ? `All dark. Solved in ${gs.moves} presses.` : `Lit bulbs: ${lit} · Presses: ${gs.moves}`;
+        regs.forEach((r, row) => {
+          const bits = gs.board.slice(row * N, row * N + N).join("");
+          r.textContent = `r${row} = 0b${bits} = ${parseInt(bits, 2)}`;
+        });
+        info.textContent = BITS
+          ? (solvedNow(day) ? `All registers are 0. Solved in ${gs.moves} flips.` : `Set bits: ${lit} · Flips: ${gs.moves}`)
+          : (solvedNow(day) ? `All dark. Solved in ${gs.moves} presses.` : `Lit bulbs: ${lit} · Presses: ${gs.moves}`);
       };
       draw();
     },
@@ -492,6 +501,9 @@
     scale(mount, day) {
       const N = num(mount, "n", 12), WEIGHINGS = num(mount, "weighings", 3);
       const heavyOnly = opt(mount, "mode", "") === "heavy";
+      const ITEM = opt(mount, "item", "🎁");
+      const [MORE, LESS] = opt(mount, "hl", "is heavier|is lighter").split("|");
+      const CMP = opt(mount, "cmp", ""); // e.g. "is slower": result wording for non-physical scales
       const gs = gameState(day);
       gs.log = gs.log || [];
       const fake = () => {
@@ -503,23 +515,23 @@
       mount.innerHTML = "";
       const row = el("div", "sc-row");
       const btns = pans.map((_, i) => {
-        const b = el("button", "sc-item", "🎁" + (i + 1));
+        const b = el("button", "sc-item", ITEM + (i + 1));
         b.type = "button";
         b.addEventListener("click", () => { pans[i] = (pans[i] + 1) % 3; draw(); });
         row.appendChild(b);
         return b;
       });
       const pansView = el("p", "sc-pans");
-      const weigh = el("button", "", "Weigh");
+      const weigh = el("button", "", CMP ? "Run test" : "Weigh");
       weigh.type = "button";
       const log = el("ol", "mm-history");
       const arow = el("div", "answer-row");
       const sel = el("select");
       sel.setAttribute("aria-label", "Fake present");
-      for (let i = 0; i < N; i++) { const o = el("option", "", "Present " + (i + 1)); o.value = i; sel.appendChild(o); }
+      for (let i = 0; i < N; i++) { const o = el("option", "", ITEM + (i + 1)); o.value = i; sel.appendChild(o); }
       const hl = el("select");
       hl.setAttribute("aria-label", "Heavier or lighter");
-      for (const [v, t] of [["h", "is heavier"], ["l", "is lighter"]]) { const o = el("option", "", t); o.value = v; hl.appendChild(o); }
+      for (const [v, t] of [["h", MORE], ["l", LESS]]) { const o = el("option", "", t); o.value = v; hl.appendChild(o); }
       const accuse = el("button", "", "Accuse");
       accuse.type = "button";
       arow.append(sel, hl, accuse);
@@ -531,13 +543,13 @@
         btns.forEach((b, i) => { b.className = "sc-item" + (pans[i] === 1 ? " left" : pans[i] === 2 ? " right" : ""); });
         const L = pans.map((p, i) => (p === 1 ? i + 1 : 0)).filter(Boolean);
         const R = pans.map((p, i) => (p === 2 ? i + 1 : 0)).filter(Boolean);
-        pansView.textContent = `Left pan: ${L.join(", ") || "-"}   |   Right pan: ${R.join(", ") || "-"}`;
+        pansView.textContent = `${CMP ? "Left group" : "Left pan"}: ${L.join(", ") || "-"}   |   ${CMP ? "Right group" : "Right pan"}: ${R.join(", ") || "-"}`;
         log.innerHTML = "";
         gs.log.forEach((t) => log.appendChild(el("li", "", t)));
         const done = solvedNow(day);
         weigh.disabled = done || gs.log.length >= WEIGHINGS;
         accuse.disabled = done;
-        info.textContent = done ? "Caught the fake one!" : `Weighings left: ${WEIGHINGS - gs.log.length}`;
+        info.textContent = done ? "Caught the odd one out!" : `${CMP ? "Tests" : "Weighings"} left: ${WEIGHINGS - gs.log.length}`;
       };
       weigh.addEventListener("click", () => {
         if (gs.log.length >= WEIGHINGS) return;
@@ -546,7 +558,8 @@
         const l = w(1), r = w(2);
         const L = pans.map((p, i) => (p === 1 ? i + 1 : 0)).filter(Boolean);
         const R = pans.map((p, i) => (p === 2 ? i + 1 : 0)).filter(Boolean);
-        const res = l === r ? "balance" : l > r ? "left side goes down" : "right side goes down";
+        const res = CMP ? (l === r ? "both groups are equal" : `${l > r ? "left" : "right"} group ${CMP}`)
+          : l === r ? "balance" : l > r ? "left side goes down" : "right side goes down";
         gs.log.push(`[${L.join(" ") || "-"}] vs [${R.join(" ") || "-"}]  →  ${res}`);
         pans = Array(N).fill(0);
         save(); draw();
@@ -843,7 +856,7 @@
       const input = el("input");
       input.type = "text"; input.inputMode = "numeric"; input.maxLength = 3; input.placeholder = "1-999";
       input.setAttribute("aria-label", "Serial number to test");
-      const test = el("button", "", "Show inspector");
+      const test = el("button", "", opt(mount, "test", "Show inspector"));
       test.type = "button";
       row.append(input, test);
       const log = el("div", "rl-log");
@@ -867,7 +880,7 @@
         const done = solvedNow(day);
         test.disabled = done || gs.tests.length >= TESTS;
         submit.disabled = done;
-        info.textContent = done ? "The inspector nods approvingly." : `Tests left: ${TESTS - gs.tests.length}`;
+        info.textContent = done ? opt(mount, "win", "The inspector nods approvingly.") : `Tests left: ${TESTS - gs.tests.length}`;
       };
       test.addEventListener("click", () => {
         const n = Number(input.value);
@@ -881,7 +894,7 @@
         if (!wrong) { save(); markSolved(day); draw(); return; }
         gs.round++; gs.tests = []; save();
         GAMES.rule(mount, day);
-        mount.querySelector(".mm-info").textContent = `${wrong} of ${QUIZ} were wrong. A new inspector with a new rule has arrived!`;
+        mount.querySelector(".mm-info").textContent = `${wrong} of ${QUIZ} were wrong. ` + opt(mount, "reset", "A new inspector with a new rule has arrived!");
       });
       draw();
     },
@@ -988,7 +1001,7 @@
     // ----- Simon-style bell memory -----
     simon(mount, day) {
       const LEN = num(mount, "len", 6), SPEED = num(mount, "speed", 600);
-      const BELLS = ["🔔", "🎵", "⭐", "❄️"];
+      const BELLS = opt(mount, "symbols", "🔔 🎵 ⭐ ❄️").split(" ");
       const gs = gameState(day);
       const seq = () => { const r = rngFor(day, gs.round); return Array.from({ length: LEN }, () => Math.floor(r() * 4)); };
       let level = 1, pos = 0, playing = false, started = false;
@@ -1048,6 +1061,8 @@
     // ----- minesweeper with lumps of coal -----
     mines(mount, day) {
       const W = num(mount, "w", 8), H = num(mount, "h", 8), M = num(mount, "m", 10);
+      const ICON = opt(mount, "icon", "🪨"), NAME = opt(mount, "name", "Coal lumps");
+      const BOOM = opt(mount, "boom", "Coal everywhere! The elves refilled the field. Try again.");
       const gs = gameState(day);
       gs.open = gs.open || []; gs.flags = gs.flags || [];
       const nb = (i) => {
@@ -1097,7 +1112,7 @@
         if (gs.first === undefined) { gs.first = i; mines = layout(); }
         if (mines.has(i)) {
           gs.round++; gs.open = []; gs.flags = []; delete gs.first; mines = null; save(); draw();
-          info.textContent = "💥 Coal everywhere! The elves refilled the field. Try again.";
+          info.textContent = "💥 " + BOOM;
           return;
         }
         const open = new Set(gs.open), q = [i];
@@ -1116,11 +1131,11 @@
         cells.forEach((b, i) => {
           let cls = "mn-cell", txt = "";
           if (open.has(i)) { cls += " open"; const c = count(i); if (c) { txt = String(c); cls += " n" + c; } }
-          else if (done && mines && mines.has(i)) txt = "🪨";
+          else if (done && mines && mines.has(i)) txt = ICON;
           else if (flags.has(i)) txt = "🚩";
           b.className = cls; b.textContent = txt;
         });
-        info.textContent = done ? "All safe snow cleared!" : `Coal lumps: ${M} · Flags: ${gs.flags.length}`;
+        info.textContent = done ? "Everything safe is cleared!" : `${NAME}: ${M} · Flags: ${gs.flags.length}`;
       };
       draw();
     },
@@ -1141,7 +1156,10 @@
             ["total += i", 2], ["print(total)", 0],
           ].map(([t, ind]) => ({ show: t, code: t, ind }));
         } else {
-          const secret = ri(25, 70);
+          // pick a secret for which the look-alike fragment ("- 1") gives a different result
+          const count = (sec, step) => { let g = sec, e = 0; while (g > 0) { e++; g = g % 2 === 0 ? g / 2 : g - step; } return e; };
+          let secret = ri(25, 70);
+          while (count(secret, 3) === count(secret, 1)) secret = ri(25, 70);
           frags = [
             { show: "gifts = 🎁", code: `gifts = ${secret}`, ind: 0 },
             { show: "elves = 0", ind: 0 }, { show: "while gifts > 0:", ind: 0 },
@@ -1332,6 +1350,59 @@
         }
         save(); draw();
       });
+      draw();
+    },
+
+    // ----- git bisect: find the first bad commit -----
+    bisect(mount, day) {
+      const MAXN = num(mount, "max", 1000), TESTS = num(mount, "tries", 10);
+      const gs = gameState(day);
+      gs.log = gs.log || [];
+      const firstBad = () => 2 + Math.floor(rngFor(day, gs.round)() * (MAXN - 1)); // 2..MAXN, commit 1 is known good
+      mount.innerHTML = "";
+      const mk = (ph, label, aria) => {
+        const row = el("div", "answer-row");
+        const input = el("input");
+        input.type = "text"; input.inputMode = "numeric"; input.placeholder = ph;
+        input.setAttribute("aria-label", aria);
+        const b = el("button", "", label);
+        b.type = "button";
+        row.append(input, b);
+        return [row, input, b];
+      };
+      const [trow, tin, tbtn] = mk(`commit 1-${MAXN}`, "Build & test", "Commit to test");
+      const log = el("ol", "mm-history");
+      const [brow, bin, bbtn] = mk("first bad commit", "git blame", "First bad commit");
+      const info = el("p", "mm-info");
+      mount.append(el("p", "", "Test a commit:"), trow, log, el("p", "", "Found the culprit? You get one shot:"), brow, info);
+      const draw = () => {
+        log.innerHTML = "";
+        gs.log.forEach((t) => log.appendChild(el("li", "", t)));
+        const done = solvedNow(day);
+        tbtn.disabled = done || gs.log.length >= TESTS;
+        bbtn.disabled = done;
+        info.textContent = done ? "Culprit found. The elf who wrote it has to bring cookies." : `Test runs left: ${TESTS - gs.log.length}`;
+      };
+      const test = () => {
+        const n = Number(tin.value);
+        if (!Number.isInteger(n) || n < 1 || n > MAXN) { info.textContent = `Enter a commit number from 1 to ${MAXN}.`; return; }
+        if (solvedNow(day) || gs.log.length >= TESTS) return;
+        tin.value = "";
+        gs.log.push(`commit ${n}  →  ${n >= firstBad() ? "❌ build fails" : "✅ build passes"}`);
+        save(); draw();
+      };
+      const blame = () => {
+        if (solvedNow(day)) return;
+        const n = Number(bin.value);
+        if (!Number.isInteger(n) || n < 1 || n > MAXN) { info.textContent = `Enter a commit number from 1 to ${MAXN}.`; return; }
+        if (n === firstBad()) { save(); markSolved(day); draw(); return; }
+        const was = firstBad();
+        gs.round++; gs.log = []; bin.value = ""; save(); draw();
+        info.textContent = `Wrong, it was commit ${was}. Meanwhile someone pushed 1000 new commits and broke the build again. Test runs left: ${TESTS}`;
+      };
+      tbtn.addEventListener("click", test);
+      bbtn.addEventListener("click", blame);
+      tin.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); test(); } });
       draw();
     },
   };
