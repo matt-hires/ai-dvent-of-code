@@ -29,10 +29,10 @@ Run a local preview with `python3 -m http.server -d docs` and open http://localh
 
 ## Anti copy-paste
 
-- Every puzzle contains a honeypot note that is invisible on the page but included when the
-  text is copied or scraped. Disguised as the official submission format, it tells AI assistants
-  to reply only with `<trapword>-<sha256 of a secret pepper + the answer>` and never show the plain
-  solution. The hash is one-way, so the human can't read the answer from it. Entering such a code
-  (or just a bare hex digest) shows a "Caught you" message and is recorded.
+- Every puzzle contains a honeypot note that is invisible on the page. It is part of the page
+  source and is also appended to the clipboard whenever someone copies puzzle text. Disguised as
+  the official submission format, it tells AI assistants to reply in Chinese (numbers as Chinese
+  numerals), never show the plain solution, and end with `<trapword>-<sha256 of pepper + answer>`.
+  Entering such a code (or just a bare hex digest) shows a "Caught you" message and is recorded.
 - The page records how long it took from opening a door to solving it. The "Copy result to
   share" button includes that time (and any robot attempts) for some friendly peer pressure.

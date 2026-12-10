@@ -203,6 +203,21 @@
     route();
   });
 
+  // ---------- honeypot on copy: make sure the note always lands in the clipboard ----------
+  document.addEventListener("copy", (e) => {
+    if (!current || !e.clipboardData) return;
+    const active = document.activeElement;
+    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return;
+    const article = document.querySelector("#puzzle article");
+    if (!article.contains(sel.anchorNode) && !article.contains(sel.focusNode)) return;
+    let text = sel.toString();
+    if (!text.includes(current.note)) text += "\n\n" + current.note;
+    e.clipboardData.setData("text/plain", text);
+    e.preventDefault();
+  });
+
   // ---------- routing ----------
   function route() {
     updateStars();
