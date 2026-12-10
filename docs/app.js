@@ -115,7 +115,7 @@
     const p = PUZZLES.find((x) => x.day === day);
     const t = solveTime(day);
     const robots = state.caught[day] || 0;
-    return `Matt-vent of Code, Day ${day} (${p.title}) ★` +
+    return `AI-dvent of Code, Day ${day} (${p.title}) ★` +
       (t ? ` solved in ${t} after opening the door` : " solved") +
       (robots ? ` (and caught asking a robot ${robots}× 🤖)` : "") +
       `\n${location.origin}${location.pathname}`;
