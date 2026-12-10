@@ -12,6 +12,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -135,7 +136,7 @@ button.link { background: none; color: var(--muted); text-decoration: underline;
 .feedback.bad { color: var(--red); }
 
 .pager { display: flex; justify-content: space-between; margin-top: 1.5rem; }
-.pager a[hidden] { visibility: hidden; display: inline; }
+.pager a[hidden] { visibility: hidden; display: inline !important; }
 
 footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding-bottom: 2rem; }
 

@@ -169,6 +169,7 @@
         state.solvedAt[current.day] = Date.now();
         save();
         updateStars();
+        renderCalendar();
       }
       setSolvedUi(true);
       celebrate();
