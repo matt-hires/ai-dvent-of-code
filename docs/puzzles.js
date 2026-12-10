@@ -30,7 +30,7 @@ window.MVOC_PUZZLES = [
   "title": "Snowed In",
   "difficulty": 1,
   "interactive": "fogmaze",
-  "body": "<p>Heavy snowfall overnight. You (<b>🧝</b>) can only see the tiles right next to you. Find the door\nof the workshop (<b>🚪</b>).</p>\n<p>Move with the <b>arrow keys</b>, <b>WASD</b> or the buttons below.</p>\n<div class=\"interactive\" data-kind=\"fogmaze\" data-size=\"tiny\"></div>",
+  "body": "<p>Heavy snowfall overnight. You (<b>🧝</b>) can only see the tiles right next to you. Find the door\nof the workshop (<b>🚪</b>).</p>\n<p>Move with the <b>arrow keys</b>, <b>WASD</b>, the buttons below or by swiping on the map.</p>\n<div class=\"interactive\" data-kind=\"fogmaze\" data-size=\"tiny\"></div>",
   "hint": "Follow one wall with your hand and never let go. In a maze without loops that always leads to the exit."
  },
  {
@@ -110,7 +110,7 @@ window.MVOC_PUZZLES = [
   "title": "Coal in the Snow",
   "difficulty": 3,
   "interactive": "mines",
-  "body": "<p>The naughty list was long this year, so somebody hid <b>10</b> lumps of coal under the snow in the\nyard. Clear all the snow without digging up any coal. A cleared tile shows how many of its eight\nneighbours hide coal.</p>\n<p>Left-click to clear, right-click (or <i>Flag mode</i>) to mark coal. Your first tile is always\nsafe. Digging up coal refills the field.</p>\n<div class=\"interactive\" data-kind=\"mines\" data-w=\"8\" data-h=\"8\" data-m=\"10\"></div>",
+  "body": "<p>The naughty list was long this year, so somebody hid <b>10</b> lumps of coal under the snow in the\nyard. Clear all the snow without digging up any coal. A cleared tile shows how many of its eight\nneighbours hide coal.</p>\n<p>Click to clear, right-click or long-press (or <i>Flag mode</i>) to mark coal. Your first tile is always\nsafe. Digging up coal refills the field.</p>\n<div class=\"interactive\" data-kind=\"mines\" data-w=\"8\" data-h=\"8\" data-m=\"10\"></div>",
   "hint": "A 1 next to exactly one hidden tile means that tile is coal. A number whose coal is all flagged means the rest of its neighbours are safe."
  },
  {
@@ -118,7 +118,7 @@ window.MVOC_PUZZLES = [
   "title": "Lost in the Blizzard",
   "difficulty": 3,
   "interactive": "fogmaze",
-  "body": "<p>A blizzard hit the workshop yard and you can barely see your own boots. You (<b>🧝</b>) can only\nsee the tiles right next to you. Somewhere in this maze is the warm workshop door (<b>🚪</b>).</p>\n<p>Move with the <b>arrow keys</b>, <b>WASD</b> or the buttons below. Every player gets their own maze.</p>\n<div class=\"interactive\" data-kind=\"fogmaze\" data-size=\"small\"></div>",
+  "body": "<p>A blizzard hit the workshop yard and you can barely see your own boots. You (<b>🧝</b>) can only\nsee the tiles right next to you. Somewhere in this maze is the warm workshop door (<b>🚪</b>).</p>\n<p>Move with the <b>arrow keys</b>, <b>WASD</b>, the buttons below or by swiping on the map. Every player gets their own maze.</p>\n<div class=\"interactive\" data-kind=\"fogmaze\" data-size=\"small\"></div>",
   "hint": "Keep one hand on the wall: if you always follow the wall on your right side, you will eventually reach the door in a maze like this."
  },
  {
@@ -126,7 +126,7 @@ window.MVOC_PUZZLES = [
   "title": "Bug Hunt",
   "difficulty": 4,
   "interactive": "mines",
-  "body": "<p>The legacy codebase of the gift-routing service is a 12&times;10 grid of modules, and <b>20</b> of them\ncontain a nasty bug 🐛. Code-review every bug-free module without opening a buggy one. A reviewed\nmodule shows how many of its eight neighbouring modules contain bugs.</p>\n<p>Left-click to review, right-click (or <i>Flag mode</i>) to mark a bug. Your first module is always\nclean. Open a buggy module and production goes down: the codebase is regenerated.</p>\n<div class=\"interactive\" data-kind=\"mines\" data-w=\"12\" data-h=\"10\" data-m=\"20\" data-icon=\"🐛\" data-name=\"Bugs\" data-boom=\"Production is down! The codebase was regenerated. Try again.\"></div>",
+  "body": "<p>The legacy codebase of the gift-routing service is a 12&times;10 grid of modules, and <b>20</b> of them\ncontain a nasty bug 🐛. Code-review every bug-free module without opening a buggy one. A reviewed\nmodule shows how many of its eight neighbouring modules contain bugs.</p>\n<p>Click to review, right-click or long-press (or <i>Flag mode</i>) to mark a bug. Your first module is always\nclean. Open a buggy module and production goes down: the codebase is regenerated.</p>\n<div class=\"interactive\" data-kind=\"mines\" data-w=\"12\" data-h=\"10\" data-m=\"20\" data-icon=\"🐛\" data-name=\"Bugs\" data-boom=\"Production is down! The codebase was regenerated. Try again.\"></div>",
   "hint": "Look at pairs of neighbouring numbers along an edge (like 1-2-1 or 1-1). The difference between their neighbourhoods often tells you exactly where the bugs are."
  },
  {
@@ -190,7 +190,7 @@ window.MVOC_PUZZLES = [
   "title": "Christmas Eve Blizzard",
   "difficulty": 5,
   "interactive": "fogmaze",
-  "body": "<p>It's Christmas Eve and the worst blizzard of the century hits the North Pole. Three presents\n(<b>🎁</b>) fell off the sleigh somewhere in the snowy maze. Find all three, then get to the sleigh\n(<b>🛷</b>). The sleigh won't take off until all presents are back on board.</p>\n<p>Again you can only see the tiles right next to you. Move with the <b>arrow keys</b>,\n<b>WASD</b> or the buttons below. The maze is bigger this time and it has loops, so following one\nwall won't always get you everywhere. Every player gets their own maze. Merry Christmas! 🎄</p>\n<div class=\"interactive\" data-kind=\"fogmaze\" data-size=\"large\"></div>",
+  "body": "<p>It's Christmas Eve and the worst blizzard of the century hits the North Pole. Three presents\n(<b>🎁</b>) fell off the sleigh somewhere in the snowy maze. Find all three, then get to the sleigh\n(<b>🛷</b>). The sleigh won't take off until all presents are back on board.</p>\n<p>Again you can only see the tiles right next to you. Move with the <b>arrow keys</b>,\n<b>WASD</b>, the buttons below or by swiping on the map. The maze is bigger this time and it has loops, so following one\nwall won't always get you everywhere. Every player gets their own maze. Merry Christmas! 🎄</p>\n<div class=\"interactive\" data-kind=\"fogmaze\" data-size=\"large\"></div>",
   "hint": "Explore systematically: at every junction, remember which ways you have already tried. The tiles you have seen stay visible, so the map you uncover is your notebook."
  }
 ];

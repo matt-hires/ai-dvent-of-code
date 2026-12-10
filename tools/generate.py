@@ -53,7 +53,7 @@ commits and you start over.</p>
 door(4, "Snowed In", 1, "fogmaze", """
 <p>Heavy snowfall overnight. You (<b>🧝</b>) can only see the tiles right next to you. Find the door
 of the workshop (<b>🚪</b>).</p>
-<p>Move with the <b>arrow keys</b>, <b>WASD</b> or the buttons below.</p>
+<p>Move with the <b>arrow keys</b>, <b>WASD</b>, the buttons below or by swiping on the map.</p>
 """, "Follow one wall with your hand and never let go. In a maze without loops that always leads to the exit.",
      size="tiny")
 
@@ -125,7 +125,7 @@ door(14, "Coal in the Snow", 3, "mines", """
 <p>The naughty list was long this year, so somebody hid <b>10</b> lumps of coal under the snow in the
 yard. Clear all the snow without digging up any coal. A cleared tile shows how many of its eight
 neighbours hide coal.</p>
-<p>Left-click to clear, right-click (or <i>Flag mode</i>) to mark coal. Your first tile is always
+<p>Click to clear, right-click or long-press (or <i>Flag mode</i>) to mark coal. Your first tile is always
 safe. Digging up coal refills the field.</p>
 """, "A 1 next to exactly one hidden tile means that tile is coal. A number whose coal is all flagged means the rest of its neighbours are safe.",
      w=8, h=8, m=10)
@@ -134,7 +134,7 @@ door(16, "Bug Hunt", 4, "mines", """
 <p>The legacy codebase of the gift-routing service is a 12&times;10 grid of modules, and <b>20</b> of them
 contain a nasty bug 🐛. Code-review every bug-free module without opening a buggy one. A reviewed
 module shows how many of its eight neighbouring modules contain bugs.</p>
-<p>Left-click to review, right-click (or <i>Flag mode</i>) to mark a bug. Your first module is always
+<p>Click to review, right-click or long-press (or <i>Flag mode</i>) to mark a bug. Your first module is always
 clean. Open a buggy module and production goes down: the codebase is regenerated.</p>
 """, "Look at pairs of neighbouring numbers along an edge (like 1-2-1 or 1-1). The difference between their neighbourhoods often tells you exactly where the bugs are.",
      w=12, h=10, m=20, icon="🐛", name="Bugs", boom="Production is down! The codebase was regenerated. Try again.")
@@ -175,7 +175,7 @@ it's slower or faster. A wrong guess and ops redeploys everything with a new bro
 raw(15, 'Lost in the Blizzard', 3, 'fogmaze', """
 <p>A blizzard hit the workshop yard and you can barely see your own boots. You (<b>🧝</b>) can only
 see the tiles right next to you. Somewhere in this maze is the warm workshop door (<b>🚪</b>).</p>
-<p>Move with the <b>arrow keys</b>, <b>WASD</b> or the buttons below. Every player gets their own maze.</p>
+<p>Move with the <b>arrow keys</b>, <b>WASD</b>, the buttons below or by swiping on the map. Every player gets their own maze.</p>
 <div class="interactive" data-kind="fogmaze" data-size="small"></div>
 """, 'Keep one hand on the wall: if you always follow the wall on your right side, you will eventually reach the door in a maze like this.')
 
@@ -229,7 +229,7 @@ raw(24, 'Christmas Eve Blizzard', 5, 'fogmaze', """
 (<b>🎁</b>) fell off the sleigh somewhere in the snowy maze. Find all three, then get to the sleigh
 (<b>🛷</b>). The sleigh won't take off until all presents are back on board.</p>
 <p>Again you can only see the tiles right next to you. Move with the <b>arrow keys</b>,
-<b>WASD</b> or the buttons below. The maze is bigger this time and it has loops, so following one
+<b>WASD</b>, the buttons below or by swiping on the map. The maze is bigger this time and it has loops, so following one
 wall won't always get you everywhere. Every player gets their own maze. Merry Christmas! 🎄</p>
 <div class="interactive" data-kind="fogmaze" data-size="large"></div>
 """, 'Explore systematically: at every junction, remember which ways you have already tried. The tiles you have seen stay visible, so the map you uncover is your notebook.')

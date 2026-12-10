@@ -280,6 +280,22 @@
     return e;
   };
   const solvedNow = (day) => state.solved.includes(day);
+  // Square cells that shrink on narrow screens: at most `max` rem, otherwise fit the viewport
+  // (minus page padding and `extra` rem for labels next to the grid).
+  const sizeGrid = (grid, cols, max, extra = 0) => {
+    grid.style.setProperty("--cell", `min(${max}rem, calc((100vw - ${4.5 + extra}rem) / ${cols}))`);
+    grid.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
+  };
+  // Swipe detection for touch screens (used by the mazes)
+  const onSwipe = (target, fn) => {
+    let sx = 0, sy = 0;
+    target.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    target.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      fn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+    }, { passive: true });
+  };
   const opt = (mount, name, def) => (mount.dataset[name] !== undefined ? mount.dataset[name] : def);
   const num = (mount, name, def) => Number(opt(mount, name, def));
 
@@ -381,7 +397,8 @@
       mount.innerHTML = "";
       const grid = el("div", "lo-grid");
       const BITS = opt(mount, "bits", "") !== "";
-      grid.style.gridTemplateColumns = `repeat(${N}, 3rem)` + (BITS ? " auto" : "");
+      sizeGrid(grid, N, 3, BITS ? 8.5 : 0);
+      if (BITS) grid.style.gridTemplateColumns += " auto";
       const regs = [];
       const info = el("p", "mm-info");
       const reset = el("button", "secondary", "Reset");
@@ -662,6 +679,8 @@
         pad.appendChild(b);
       }
       mount.append(grid, pad, info);
+      grid.style.touchAction = "none";
+      onSwipe(grid, (d) => move(dirs[d][0], dirs[d][1]));
 
       const key = (x, y) => x + "," + y;
       const draw = () => {
@@ -761,7 +780,7 @@
       if (!gs.tiles) gs.tiles = m.start;
       mount.innerHTML = "";
       const grid = el("div", "pp-grid");
-      grid.style.gridTemplateColumns = `repeat(${N}, 3.2rem)`;
+      sizeGrid(grid, N, 3.2);
       const cells = [];
       for (let i = 0; i < N * N; i++) {
         const b = el("button", "pp-cell");
@@ -973,7 +992,7 @@
       if (solved() && !solvedNow(day)) { gs.round++; gs.tiles = shuffle(); }
       mount.innerHTML = "";
       const grid = el("div", "sl-grid");
-      grid.style.gridTemplateColumns = `repeat(${N}, 3.4rem)`;
+      sizeGrid(grid, N, 3.4);
       const cells = [];
       for (let i = 0; i < N * N; i++) {
         const b = el("button", "sl-cell");
@@ -1091,13 +1110,18 @@
       let flagMode = false;
       mount.innerHTML = "";
       const grid = el("div", "mn-grid");
-      grid.style.gridTemplateColumns = `repeat(${W}, 2.1rem)`;
+      sizeGrid(grid, W, 2.1);
       const cells = [];
       for (let i = 0; i < W * H; i++) {
         const b = el("button", "mn-cell");
         b.type = "button";
         b.addEventListener("click", () => (flagMode ? flag(i) : reveal(i)));
-        b.addEventListener("contextmenu", (e) => { e.preventDefault(); flag(i); });
+        // long press flags on touch screens (some phones also fire contextmenu on long press)
+        let timer = null, longPressed = false;
+        b.addEventListener("contextmenu", (e) => { e.preventDefault(); if (!longPressed) flag(i); });
+        b.addEventListener("touchstart", () => { longPressed = false; timer = setTimeout(() => { longPressed = true; flag(i); }, 450); }, { passive: true });
+        b.addEventListener("touchend", (e) => { clearTimeout(timer); if (longPressed) e.preventDefault(); });
+        b.addEventListener("touchmove", () => clearTimeout(timer), { passive: true });
         cells.push(b); grid.appendChild(b);
       }
       const tools = el("div", "answer-row");
